@@ -69,7 +69,7 @@ describe("hudView (UI-CONTRACT 7절)", () => {
     core.step();
     const h = hudView(snap(), content, { ...EMPTY_UI, selectedTowerId: 1 }, "x");
     expect(h.detail).toMatchObject({
-      towerId: 1, type: "archer", name: "궁수탑", level: 1, damage: 12, periodText: "0.80", rangeText: "3.50", aoeText: null, slowText: null,
+      towerId: 1, type: "archer", name: "궁수탑", level: 1, damage: 12, periodText: "0.80", rangeText: "3.50", aoeText: null, slowText: null, burnText: null,
       targetingMode: "first", upgradeCost: 80, canAffordUpgrade: true, canUpgrade: true, refund: 70, canSell: true,
     });
   });
@@ -79,7 +79,7 @@ describe("hudView (UI-CONTRACT 7절)", () => {
     core.submit("build", { towerType: "frost", tile: { col: 1, row: 0 } });
     core.step();
     const s = snap();
-    expect(hudView(s, content, { ...EMPTY_UI, selectedTowerId: 1 }, "x").detail).toMatchObject({ aoeText: "1.20", slowText: null, damage: 18 });
+    expect(hudView(s, content, { ...EMPTY_UI, selectedTowerId: 1 }, "x").detail).toMatchObject({ aoeText: "1.20", slowText: null, burnText: "0.50초마다 2 / 2.00초", damage: 18 });
     expect(hudView(s, content, { ...EMPTY_UI, selectedTowerId: 2 }, "x").detail).toMatchObject({ aoeText: null, slowText: "35% / 2.00초", damage: 4 });
   });
   it("Lv4 는 강화 불가(upgradeCost null), 전투 중에는 판매 불가", () => {

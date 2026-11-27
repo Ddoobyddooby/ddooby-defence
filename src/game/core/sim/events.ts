@@ -37,10 +37,12 @@ export const EVENT_TYPE = {
   projectileExpired: "projectileExpired",
   /** aoe 투사체가 충돌점에 도달해 폭발(대상 0명이어도 남는다). */
   projectileExploded: "projectileExploded",
-  /** 투사체 피해 적용(single 명중, aoe 범위 안 각 적). */
+  /** 투사체 피해 적용(single 명중, aoe 범위 안 각 적) 또는 불꽃 장판 피해(projectileId null, zoneId 있음, 14.9). */
   enemyDamaged: "enemyDamaged",
   /** 둔화 적용·교체(실효값, 실효 0이어도 기록). */
   slowApplied: "slowApplied",
+  /** aoe 폭발 자리에 불꽃 장판 생성(BURN-01, 14.9). */
+  burnZoneCreated: "burnZoneCreated",
 } as const;
 export type EventType = (typeof EVENT_TYPE)[keyof typeof EVENT_TYPE];
 

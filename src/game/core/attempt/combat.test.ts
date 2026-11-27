@@ -26,8 +26,11 @@ const SLOW_NORMAL: Patch = enemy(0, "speedMtPerSec", 1000); // 50mt/틱
 /** 검증기가 요구하는 사거리 순서(ballista > archer > mage > frost, 레벨마다)를 지키며 archer 사거리를 낮춘다. */
 const shortRanges = (archer: number): Patch[] => [base(ARCHER, "rangeMt", archer), base(MAGE, "rangeMt", 900), base(FROST, "rangeMt", 800)];
 
+/** 기존 SIM-02 테스트는 장판(BURN-01)을 끄고(burnDamage 0) 폭발 규칙만 본다. 장판 규칙은 burn.test.ts. */
+const NO_BURN: Patch[] = [base(MAGE, "burnDamage", 0), inc(MAGE, 0, "burnDamage", 0), inc(MAGE, 1, "burnDamage", 0), inc(MAGE, 2, "burnDamage", 0)];
+
 function bundle(segments: readonly unknown[], patches: readonly Patch[] = [SLOW_NORMAL], prepMs = 150): unknown {
-  return withValues(patches, uniformStage2({ prepMs, clearReward: 20, segments }));
+  return withValues([...NO_BURN, ...patches], uniformStage2({ prepMs, clearReward: 20, segments }));
 }
 
 interface Snap {
@@ -128,6 +131,9 @@ describe("발사 시점·주기·강화 (14.2·14.4)", () => {
         aoeRadiusMt: null,
         slowBp: null,
         slowDurationTicks: null,
+        burnDamage: null,
+        burnDurationTicks: null,
+        burnIntervalTicks: null,
       },
     ]);
     expect(sim.s.counters.nextProjectileId).toBe(2);
@@ -538,6 +544,6 @@ describe("전투 포함 리플레이 (7.3·7.4)", () => {
     expect(firstMismatch(base, run(commands(2)))?.tick).toBe(10);
   });
   it("ATTEMPT_CODE_VERSION 은 attempt-v3", () => {
-    expect(ATTEMPT_CODE_VERSION).toBe("attempt-v3");
+    expect(ATTEMPT_CODE_VERSION).toBe("attempt-v4");
   });
 });

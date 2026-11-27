@@ -50,6 +50,7 @@ export const STR = {
     range: "사거리",
     aoe: "폭발 반경",
     slow: "둔화",
+    burn: "불꽃 장판",
     targeting: "타깃",
     upgrade: "강화",
     maxLevel: "최고",

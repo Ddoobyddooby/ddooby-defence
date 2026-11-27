@@ -1,11 +1,11 @@
-// ART-03 — 규격 파일명 목록(52장).
+// ART-03 — 규격 파일명 목록(53장).
 import { describe, expect, it } from "vitest";
 import { ASSET_NAMES, assetUrl, groundKey, STAGE_THEME, themeOf, towerKey } from "./assets";
 
 describe("ASSET_NAMES", () => {
-  it("52장, 중복 없음, 소문자·하이픈 파일명", () => {
-    expect(ASSET_NAMES).toHaveLength(52);
-    expect(new Set(ASSET_NAMES).size).toBe(52);
+  it("53장, 중복 없음, 소문자·하이픈 파일명", () => {
+    expect(ASSET_NAMES).toHaveLength(53);
+    expect(new Set(ASSET_NAMES).size).toBe(53);
     for (const n of ASSET_NAMES) expect(n).toMatch(/^[a-z0-9-]+$/);
   });
   it("규격 표의 이름과 일치", () => {
@@ -25,7 +25,7 @@ describe("스테이지 → 그림 테마 (STAGE-45)", () => {
     expect(themeOf(9)).toBe(2);
     expect(groundKey(themeOf(3), 1)).toBe("s2-ground-1");
   });
-  it("그림 파일은 테마 3개분(52장) 그대로, 새 파일명 없음", () => {
+  it("그림 파일은 테마 3개분(53장) 그대로, 새 파일명 없음", () => {
     expect(ASSET_NAMES.filter((n) => /^s[4-9]-/.test(n))).toEqual([]);
   });
 });

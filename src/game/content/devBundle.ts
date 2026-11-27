@@ -79,11 +79,11 @@ export const DEV_PLACEHOLDER: ContentBundle = {
       buildCost: 150,
       upgradeCosts: [110, 170, 250],
       levels: {
-        base: { damage: 18, attackPeriodMs: 1500, rangeMt: 3000, projectileSpeedMtPerSec: 8000, projectileTtlMs: 2500, aoeRadiusMt: 1200 },
+        base: { damage: 18, attackPeriodMs: 1500, rangeMt: 3000, projectileSpeedMtPerSec: 8000, projectileTtlMs: 2500, aoeRadiusMt: 1200, burnDamage: 2, burnDurationMs: 2000, burnIntervalMs: 500 },
         increments: [
-          { damage: 9, attackPeriodMs: 0, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100 },
-          { damage: 9, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100 },
-          { damage: 12, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 150 },
+          { damage: 9, attackPeriodMs: 0, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100, burnDamage: 1, burnDurationMs: 0, burnIntervalMs: 0 },
+          { damage: 9, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100, burnDamage: 0, burnDurationMs: 0, burnIntervalMs: 0 },
+          { damage: 12, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 150, burnDamage: 1, burnDurationMs: 0, burnIntervalMs: 0 },
         ],
       },
     },

@@ -94,6 +94,13 @@ function validateContent(content: ToyContent): number {
   return durationMsToTicks(content.prepMs, "prepMs");
 }
 
+/** toy 는 불꽃 장판(BURN-01)을 모르므로 `nextZoneId` 를 뺀 예전 모양의 카운터를 쓴다(toy 골든·해시 불변). 장판 ID 를 발급하지 않는다. */
+function toyCounters(): IdCounters {
+  const { nextZoneId: _unused, ...rest } = createIdCounters();
+  void _unused;
+  return rest as IdCounters;
+}
+
 export class ToySim {
   private s: ToyState;
   private stepping = false;
@@ -119,7 +126,7 @@ export class ToySim {
       prepTicksRemaining: this.prepTicks,
       waveStartTick: null,
       gold: content.initialGold,
-      counters: { ...createIdCounters(), ...options.initialCounters },
+      counters: { ...toyCounters(), ...options.initialCounters },
       towers: [],
       queue: [],
       consumed: [],

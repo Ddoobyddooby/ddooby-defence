@@ -7,9 +7,11 @@ export interface IdCounters {
   nextEventSeq: number;
   nextProjectileId: number;
   nextTowerId: number;
+  /** 불꽃 장판 ID(BURN-01, 14.9). */
+  nextZoneId: number;
 }
 
-export type IdKind = "command" | "enemy" | "event" | "projectile" | "tower";
+export type IdKind = "command" | "enemy" | "event" | "projectile" | "tower" | "zone";
 
 const FIELD: Record<IdKind, keyof IdCounters> = {
   command: "nextCommandSeq",
@@ -17,10 +19,11 @@ const FIELD: Record<IdKind, keyof IdCounters> = {
   event: "nextEventSeq",
   projectile: "nextProjectileId",
   tower: "nextTowerId",
+  zone: "nextZoneId",
 };
 
 export function createIdCounters(): IdCounters {
-  return { nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1 };
+  return { nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1, nextZoneId: 1 };
 }
 
 /**

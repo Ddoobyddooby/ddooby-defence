@@ -18,6 +18,7 @@ import { ASSET_NAMES, themeOf, assetUrl, enemyKey, gateKey, groundKey, pathKey, 
 import { animationDelta } from "./animClock";
 import { backingSize, clientToArea, renderScale } from "./dpr";
 import { computePathTiles, groundVariant, spawnRotation } from "./pathTiles";
+import { burnZoneVisual } from "./burnZones";
 import { ImagePool } from "./sprites";
 
 type Cell = { col: number; row: number };
@@ -45,6 +46,7 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
   class BattleScene extends Phaser.Scene {
     private mapG!: PhaserNS.GameObjects.Graphics;
     private gridG!: PhaserNS.GameObjects.Graphics;
+    private burnG!: PhaserNS.GameObjects.Graphics;
     private underG!: PhaserNS.GameObjects.Graphics;
     private enemyG!: PhaserNS.GameObjects.Graphics;
     private projG!: PhaserNS.GameObjects.Graphics;
@@ -56,6 +58,7 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
     private barIconPool!: ImagePool;
     private projPool!: ImagePool;
     private fxPool!: ImagePool;
+    private burnPool!: ImagePool;
     private mapImages: PhaserNS.GameObjects.Image[] = [];
     /** 화면(CSS px) 크기와 렌더 배율. 장면의 모든 좌표는 CSS px, 카메라 zoom 이 배율을 맡는다. */
     private areaW = 0;
@@ -108,11 +111,13 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
     create(): void {
       this.mapG = this.add.graphics().setDepth(0);
       this.gridG = this.add.graphics().setDepth(4);
+      this.burnG = this.add.graphics().setDepth(7); // 바닥·장식 위, 타워·적 아래(BURN-01)
       this.underG = this.add.graphics().setDepth(10);
       this.enemyG = this.add.graphics().setDepth(30);
       this.projG = this.add.graphics().setDepth(40);
       this.fxG = this.add.graphics().setDepth(50);
       this.barG = this.add.graphics().setDepth(60);
+      this.burnPool = new ImagePool(this, 7);
       this.towerPool = new ImagePool(this, 20);
       this.belowPool = new ImagePool(this, 29);
       this.enemyPool = new ImagePool(this, 31);
@@ -200,11 +205,12 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
       session.advance(delta);
       const frame = session.getRenderFrame();
       this.underG.clear();
+      this.burnG.clear();
       this.enemyG.clear();
       this.projG.clear();
       this.fxG.clear();
       this.barG.clear();
-      for (const pool of [this.towerPool, this.enemyPool, this.belowPool, this.barIconPool, this.projPool, this.fxPool]) pool.begin();
+      for (const pool of [this.burnPool, this.towerPool, this.enemyPool, this.belowPool, this.barIconPool, this.projPool, this.fxPool]) pool.begin();
       if (frame === null) {
         this.mapG.clear();
         this.gridG.clear();
@@ -220,11 +226,12 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
       const dt = animationDelta(delta, frame.running, result && !frame.curr.paused, session.getSpeed());
       this.animMs += dt;
       this.drawFrame(frame, dt);
+      this.drawBurnZones(frame);
       this.endPools();
     }
 
     private endPools(): void {
-      for (const pool of [this.towerPool, this.enemyPool, this.belowPool, this.barIconPool, this.projPool, this.fxPool]) pool.end();
+      for (const pool of [this.burnPool, this.towerPool, this.enemyPool, this.belowPool, this.barIconPool, this.projPool, this.fxPool]) pool.end();
     }
 
     private clearMapImages(): void {
@@ -336,6 +343,20 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
         }
       }
       if (this.vfx.length > 200) this.vfx.splice(0, this.vfx.length - 200);
+    }
+
+    /** BURN-01: 바닥 불꽃 장판. 스냅샷 `burnZones` 를 그린다(그림 `fx-burn` 이 있으면 그림, 없으면 주황 반투명 원). 일시정지에서는 animMs 가 멈춰 정지한다. */
+    private drawBurnZones(frame: RenderFrame): void {
+      const zones = frame.curr.burnZones ?? [];
+      const bg = this.burnG as unknown as GraphicsLike;
+      for (const z of zones) {
+        const v = burnZoneVisual(z, frame.curr.tick, this.animMs, this.geo);
+        if (this.burnPool.put("fx-burn", { x: v.x, y: v.y, size: v.size, alpha: v.alpha, sort: z.zoneId / 100000 })) continue;
+        bg.fillStyle(UI_COLORS.burnFill, 0.32 * v.alpha);
+        bg.fillCircle(v.x, v.y, v.size / 2);
+        bg.lineStyle(Math.max(1.5, this.geo.tile * 0.05), UI_COLORS.burnEdge, 0.7 * v.alpha);
+        bg.strokeCircle(v.x, v.y, v.size / 2);
+      }
     }
 
     private drawFrame(frame: RenderFrame, dt: number): void {

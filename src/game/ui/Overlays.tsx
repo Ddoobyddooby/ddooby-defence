@@ -108,6 +108,7 @@ export function InfoWindow({ session, detail, hud }: { session: GameSession; det
         {row(STR.hud.range, detail.rangeText, "detail-range")}
         {detail.aoeText !== null && row(STR.hud.aoe, detail.aoeText, "detail-aoe")}
         {detail.slowText !== null && row(STR.hud.slow, detail.slowText, "detail-slow")}
+        {detail.burnText !== null && row(STR.hud.burn, detail.burnText, "detail-burn")}
       </dl>
       <div className="mt-1 text-neutral-400">{STR.hud.targeting}</div>
       <div className="mt-0.5 grid grid-cols-4 gap-1">

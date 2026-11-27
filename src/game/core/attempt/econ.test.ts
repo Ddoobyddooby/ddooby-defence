@@ -319,7 +319,7 @@ describe("재도전", () => {
     first.step();
     const retry = createAttempt(b, STAGE2_ID, 2);
     expect(retry.snapshot()).toMatchObject({ gold: 1000, towers: [], consumedEconomyEvents: [], attemptId: 2 });
-    expect(retry.snapshot().counters).toEqual({ nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1 });
+    expect(retry.snapshot().counters).toEqual({ nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1, nextZoneId: 1 });
     expect(retry.ledger()).toEqual([]);
     retry.submit("build", B(0, 0)); // 이전 시도의 점유가 없다
     expect(find(retry.step(), "towerBuilt")).toMatchObject({ towerId: 1 });

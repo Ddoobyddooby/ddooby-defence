@@ -42,5 +42,8 @@ export const UI_COLORS = {
   slowRing: 0xbfe9ff,
   frostHit: 0xe8f7ff,
   explosion: 0xb98cf0,
+  /** 불꽃 장판(BURN-01) 대체 도형: 주황 반투명 채움·밝은 테두리. */
+  burnFill: 0xff8a2a,
+  burnEdge: 0xffc14d,
   flash: 0xff6b5f,
 } as const;

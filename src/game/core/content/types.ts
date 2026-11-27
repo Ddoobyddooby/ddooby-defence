@@ -24,12 +24,18 @@ export interface CommonLevelFields {
 }
 export interface MageLevelFields extends CommonLevelFields {
   readonly aoeRadiusMt: number;
+  /** 불꽃 장판(BURN-01, SIM-CONTRACT 14.9): 폭발 자리에 남아 burnIntervalMs 마다 주는 피해(0 이면 장판 없음). */
+  readonly burnDamage: number;
+  /** 장판 지속(ms, 50 의 배수). */
+  readonly burnDurationMs: number;
+  /** 장판 피해 간격(ms, 50 의 배수, ≤ burnDurationMs). */
+  readonly burnIntervalMs: number;
 }
 export interface FrostLevelFields extends CommonLevelFields {
   readonly slowBp: number;
   readonly slowDurationMs: number;
 }
-/** 종류별 레벨 필드: mage 만 aoeRadiusMt, frost 만 slowBp·slowDurationMs 를 가진다(다른 종류에 있으면 검증 오류). */
+/** 종류별 레벨 필드: mage 만 aoeRadiusMt·burn*, frost 만 slowBp·slowDurationMs 를 가진다(다른 종류에 있으면 검증 오류). */
 export type TowerLevelStats = CommonLevelFields | MageLevelFields | FrostLevelFields;
 
 interface TowerBase<T extends TowerType, L extends CommonLevelFields> {

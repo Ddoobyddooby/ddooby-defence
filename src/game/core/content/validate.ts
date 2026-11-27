@@ -41,9 +41,11 @@ const STAT: Range = { min: 1, max: 1_000_000 };
 const DIST: Range = { min: 1, max: 25_000 };
 const SPEED: Range = { min: 20, max: 100_000, multiple: 20 };
 const DURATION: Range = { min: 50, max: 600_000, multiple: 50 };
+const DURATION_BURN: Range = { min: 50, max: 60_000, multiple: 50 };
 const START: Range = { min: 0, max: 600_000, multiple: 50 };
 const COUNT: Range = { min: 1, max: 1_000 };
 const SLOW: Range = { min: 1, max: 9_999 };
+const BURN_DAMAGE: Range = { min: 0, max: 10_000 };
 const BP: Range = { min: 0, max: 10_000 };
 const BOOST: Range = { min: 1, max: 90_000 };
 const MAX_SEGMENTS = 64;
@@ -56,6 +58,9 @@ const LEVEL_RANGE: Record<string, Range> = {
   projectileSpeedMtPerSec: SPEED,
   projectileTtlMs: DURATION,
   aoeRadiusMt: DIST,
+  burnDamage: BURN_DAMAGE,
+  burnDurationMs: DURATION_BURN,
+  burnIntervalMs: DURATION_BURN,
   slowBp: SLOW,
   slowDurationMs: DURATION,
 };
@@ -63,7 +68,7 @@ const COMMON_LEVEL_FIELDS = ["damage", "attackPeriodMs", "rangeMt", "projectileS
 const TOWER_EXTRA_FIELDS: Record<TowerType, readonly string[]> = {
   archer: [],
   ballista: [],
-  mage: ["aoeRadiusMt"],
+  mage: ["aoeRadiusMt", "burnDamage", "burnDurationMs", "burnIntervalMs"],
   frost: ["slowBp", "slowDurationMs"],
 };
 const ALL_EXTRA_FIELDS: readonly string[] = [...TOWER_EXTRA_FIELDS.mage, ...TOWER_EXTRA_FIELDS.frost];
@@ -278,6 +283,7 @@ function parseTower(item: unknown, path: string, errs: Errs): TowerParse {
       }
       // 레벨 결과값(Lv1~4)에 범위 적용 (11.2). 증분은 강화 1회마다 누적: Lv2 = base+inc[0], Lv3 = Lv2+inc[1], Lv4 = Lv3+inc[2].
       // 필드별로 따로 누적한다: 값을 알 수 없는 필드(무효·누락)의 후속 레벨만 생략하고 다른 필드는 계속 검사한다.
+      const burnVals: Record<string, (number | undefined)[]> = { burnDurationMs: [], burnIntervalMs: [] };
       if (base !== undefined) {
         for (const field of fields) {
           let v = base[field];
@@ -290,7 +296,14 @@ function parseTower(item: unknown, path: string, errs: Errs): TowerParse {
             const p = levelPath(path, level, field);
             checkRange(v, LEVEL_RANGE[field], p, errs, `Lv${level} 결과값 `);
             if (field === "rangeMt") ranges[level - 1] = { value: v, path: p };
+            if (field in burnVals) burnVals[field][level - 1] = v;
           }
+        }
+        // 14.9/11.2: burnIntervalMs ≤ burnDurationMs (레벨마다)
+        for (let i = 0; i < 4; i++) {
+          const d = burnVals.burnDurationMs[i];
+          const n = burnVals.burnIntervalMs[i];
+          if (d !== undefined && n !== undefined && n > d) errs.push({ path: levelPath(path, i + 1, "burnIntervalMs"), message: `Lv${i + 1} burnIntervalMs(${n})가 burnDurationMs(${d})보다 큼` });
         }
       }
       if (base !== undefined && incs !== undefined && incs.length === 3 && incs.every((x) => x !== undefined)) {

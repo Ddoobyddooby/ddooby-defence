@@ -27,6 +27,23 @@ export interface EnemyView {
   readonly killReward: number;
   /** 활성 둔화(sourceTowerId 오름차순, 14.2). */
   readonly slows: readonly SlowView[];
+  /** 이 틱 이상이면 불꽃 장판 피해를 받을 수 있다(14.9). 생성 시 0. */
+  readonly burnReadyTick: number;
+}
+
+/** 스냅샷 `burnZones` 항목과 같은 모양(14.9). 렌더는 이것으로 바닥 불꽃을 그린다. */
+export interface BurnZoneView {
+  readonly zoneId: number;
+  readonly towerId: number;
+  readonly x: number;
+  readonly y: number;
+  readonly radiusMt: number;
+  readonly damage: number;
+  readonly intervalTicks: number;
+  /** 이 틱부터 피해를 줄 수 있다(폭발 다음 틱). */
+  readonly startTick: number;
+  /** 이 틱 이상이면 사라진다. */
+  readonly expireTick: number;
 }
 
 export type AttemptEvent = Readonly<Record<string, unknown>> & {

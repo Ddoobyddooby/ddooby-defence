@@ -60,7 +60,7 @@ const BASE_HP = [24, 40, 30, 24, 18];
 const INITIAL_GOLD = [300, 350, 400, 420, 440];
 
 export const GAME_CONTENT: ContentBundle = {
-  contentVersion: "bal-02-v1",
+  contentVersion: "bal-03-v1",
   towers: [
     {
       type: "archer",
@@ -93,11 +93,11 @@ export const GAME_CONTENT: ContentBundle = {
       buildCost: 150,
       upgradeCosts: [100, 150, 220],
       levels: {
-        base: { damage: 12, attackPeriodMs: 1500, rangeMt: 3000, projectileSpeedMtPerSec: 8000, projectileTtlMs: 2500, aoeRadiusMt: 1500 },
+        base: { damage: 12, attackPeriodMs: 1500, rangeMt: 3000, projectileSpeedMtPerSec: 8000, projectileTtlMs: 2500, aoeRadiusMt: 1500, burnDamage: 1, burnDurationMs: 500, burnIntervalMs: 500 },
         increments: [
-          { damage: 8, attackPeriodMs: 0, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100 },
-          { damage: 8, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100 },
-          { damage: 10, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 150 },
+          { damage: 8, attackPeriodMs: 0, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100, burnDamage: 0, burnDurationMs: 0, burnIntervalMs: 0 },
+          { damage: 8, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 100, burnDamage: 1, burnDurationMs: 0, burnIntervalMs: 0 },
+          { damage: 10, attackPeriodMs: -100, rangeMt: 250, projectileSpeedMtPerSec: 0, projectileTtlMs: 0, aoeRadiusMt: 150, burnDamage: 0, burnDurationMs: 0, burnIntervalMs: 0 },
         ],
       },
     },

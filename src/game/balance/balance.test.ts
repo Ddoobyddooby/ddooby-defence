@@ -1,4 +1,4 @@
-// BAL-01·STAGE-45 — 수치(bal-02-v1)가 BALANCE 4절·8.1 통과 기준 BALX-01~11 을 만족하는지 고정한다. 봇 9종×5스테이지 + 역할 16회 + 추적 10회를 한 번만 모아 기준마다 단언한다.
+// BAL-01·STAGE-45 — 수치(bal-03-v1)가 BALANCE 4절·8.1 통과 기준 BALX-01~11 을 만족하는지 고정한다. 봇 9종×5스테이지 + 역할 16회 + 추적 10회를 한 번만 모아 기준마다 단언한다.
 import { beforeAll, describe, expect, it } from "vitest";
 import { GAME_CONTENT } from "../content/gameContent";
 import { isStagePlayable, validateContent } from "../core/content/validate";
@@ -20,7 +20,7 @@ beforeAll(() => {
 
 describe("후보 번들", () => {
   it("버전·환급률·특성 처치 보상 보너스가 BALANCE 1절 결정을 따른다", () => {
-    expect(GAME_CONTENT.contentVersion).toBe("bal-02-v1");
+    expect(GAME_CONTENT.contentVersion).toBe("bal-03-v1");
     expect(GAME_CONTENT.economy.refundRateBp).toBe(7000);
     expect(GAME_CONTENT.traits.every((t) => t.killRewardBonus > 0)).toBe(true);
   });

@@ -8,7 +8,7 @@ const KINDS: IdKind[] = ["command", "enemy", "event", "projectile", "tower"];
 describe("시도별 카운터", () => {
   it("모든 카운터는 1부터 시작하고 종류별로 독립적으로 증가한다", () => {
     const c = createIdCounters();
-    expect(c).toEqual({ nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1 });
+    expect(c).toEqual({ nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1, nextZoneId: 1 });
     expect([takeId(c, "tower"), takeId(c, "tower"), takeId(c, "enemy")]).toEqual([1, 2, 1]);
     expect(c.nextTowerId).toBe(3);
     expect(c.nextEnemyId).toBe(2);
