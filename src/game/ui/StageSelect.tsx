@@ -3,6 +3,7 @@
 import type { GameSession } from "../session/session";
 import type { StageCard } from "../session/progress";
 import { Credits } from "./Credits";
+import { TitleLogo } from "./TitleLogo";
 import { AudioToggles } from "./AudioToggles";
 import { STAGE_NAMES, STR } from "./strings.ko";
 
@@ -17,7 +18,7 @@ export function StageSelect({ session, cards, notice, creditsOpen = false }: { s
   return (
     <main className="relative flex h-dvh w-full flex-col overflow-auto bg-neutral-950 p-3 text-neutral-100">
       <header className="mb-1 flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-bold">{STR.title}</h1>
+        <TitleLogo />
         <div className="ml-auto flex items-center gap-2">
           <AudioToggles />
           <button type="button" className="min-h-10 rounded border border-neutral-600 bg-neutral-800 px-3 text-sm font-semibold text-neutral-300 hover:bg-neutral-700" onClick={() => session.openCredits()} data-testid="credits-button">
