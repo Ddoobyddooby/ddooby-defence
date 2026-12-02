@@ -17,6 +17,8 @@ export class WebAudioBackend implements AudioBackend {
   private bgmSource: AudioBufferSourceNode | null = null;
   private bgmVolume = 0.25;
   private bgmWanted = false;
+  /** 효과음 재생 요청 세대. stopAllSfx()가 올려, 그 전에 요청돼 디코딩 중이던 소리는 시작하지 않는다. */
+  private sfxGeneration = 0;
 
   /** 검증용 상태(개발 빌드 콘솔에서 읽는다). */
   debugState(): { bgmPlaying: boolean; bgmLoop: boolean; bgmVolume: number; ctx: string } {
@@ -63,8 +65,9 @@ export class WebAudioBackend implements AudioBackend {
   play(name: SfxName, volume: number, onEnded: () => void): void {
     const ctx = this.context();
     if (ctx === null) return onEnded();
+    const generation = this.sfxGeneration;
     void this.load(`sfx-${name}`).then((buf) => {
-      if (buf === null || ctx.state === "closed") return onEnded();
+      if (buf === null || ctx.state === "closed" || generation !== this.sfxGeneration) return onEnded();
       const src = ctx.createBufferSource();
       const gain = ctx.createGain();
       gain.gain.value = volume * SFX_MASTER;
@@ -80,6 +83,7 @@ export class WebAudioBackend implements AudioBackend {
   }
 
   stopAllSfx(): void {
+    this.sfxGeneration += 1;
     for (const s of [...this.playing]) {
       try {
         s.stop();
