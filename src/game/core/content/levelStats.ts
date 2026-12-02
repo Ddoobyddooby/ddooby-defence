@@ -4,9 +4,12 @@ import type { CommonLevelFields, TowerDef } from "./types";
 
 export const MAX_TOWER_LEVEL = 4;
 
-/** 레벨 능력치. 종류별 필드(mage: aoeRadiusMt, frost: slowBp·slowDurationMs)는 해당 종류에만 있다. */
+/** 레벨 능력치. 종류별 필드(mage: aoeRadiusMt·burnDamage·burnDurationMs·burnIntervalMs, frost: slowBp·slowDurationMs)는 해당 종류에만 있다. */
 export type TowerLevelView = CommonLevelFields & {
   readonly aoeRadiusMt?: number;
+  readonly burnDamage?: number;
+  readonly burnDurationMs?: number;
+  readonly burnIntervalMs?: number;
   readonly slowBp?: number;
   readonly slowDurationMs?: number;
 };

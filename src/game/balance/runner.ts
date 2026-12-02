@@ -44,6 +44,8 @@ export interface RunResult {
   readonly initialGold: number;
   readonly finalGold: number;
   readonly damageByTower: Readonly<Record<TowerType, number>>;
+  /** 불꽃 장판(BURN-01) 피해 합(damageByTower.mage 에 포함된 몫). */
+  readonly burnDamage: number;
   /** 남은 타워 중 가장 낮은 레벨 타워의 다음 강화 비용(전부 Lv4 면 null). */
   readonly nextUpgradeCost: number | null;
   /** trace 옵션이 있을 때만: 틱 0..끝 상태 해시. */
@@ -101,6 +103,7 @@ export function runWithBot(bundle: ContentBundle, stageIndex: number, bot: Bot, 
   let towersAtFirstWave = 0;
   const damageByTower: Record<TowerType, number> = { archer: 0, ballista: 0, mage: 0, frost: 0 };
   let towerCountNow = 0;
+  let burnDamage = 0;
   const hashes: string[] = [];
 
   let stop = false;
@@ -134,6 +137,7 @@ export function runWithBot(bundle: ContentBundle, stageIndex: number, bot: Bot, 
       } else if (type === "enemyDamaged") {
         const tt = towerTypeById.get(e.towerId as number);
         if (tt !== undefined) damageByTower[tt] += e.damage as number;
+        if (e.zoneId !== undefined) burnDamage += e.damage as number; // 장판 피해(14.9, towerId 귀속은 위에서 이미 반영)
       } else if (type === "economySettled") {
         const key = (e.key as string).replace(/^a\d+:/, "");
         const delta = e.delta as number;
@@ -186,6 +190,7 @@ export function runWithBot(bundle: ContentBundle, stageIndex: number, bot: Bot, 
     initialGold: content.stage.initialGold,
     finalGold: final.gold,
     damageByTower,
+    burnDamage,
     nextUpgradeCost,
     ...(rec !== null ? { hashes } : {}),
   };

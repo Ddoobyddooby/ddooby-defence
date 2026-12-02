@@ -19,8 +19,9 @@ describe("초기 상태·생성(12.1)", () => {
     expect(core.snapshot()).toEqual({
       attemptId: 7,
       baseHp: 25,
+      burnZones: [],
       consumedEconomyEvents: [],
-      counters: { nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1 },
+      counters: { nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1, nextZoneId: 1 },
       enemies: [],
       gold: 350,
       outcome: null,
@@ -157,9 +158,9 @@ describe("생성(12.3 단계 3)", () => {
     ]);
     const enemies = core.snapshot().enemies;
     expect(enemies).toEqual([
-      { id: 1, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 5000, pathProgress: 15000, baseDamage: 1, killReward: 5, slows: [] },
-      { id: 2, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 5000, pathProgress: 5000, baseDamage: 1, killReward: 5, slows: [] },
-      { id: 3, enemyType: "fast", trait: "hpBoost", hp: 90, maxHp: 90, speedPerTick: 100, pathProgress: 100, baseDamage: 1, killReward: 8, slows: [] },
+      { id: 1, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 5000, pathProgress: 15000, baseDamage: 1, killReward: 5, slows: [], burnReadyTick: 0 },
+      { id: 2, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 5000, pathProgress: 5000, baseDamage: 1, killReward: 5, slows: [], burnReadyTick: 0 },
+      { id: 3, enemyType: "fast", trait: "hpBoost", hp: 90, maxHp: 90, speedPerTick: 100, pathProgress: 100, baseDamage: 1, killReward: 8, slows: [], burnReadyTick: 0 },
     ]);
     expect(core.snapshot().counters).toMatchObject({ nextEnemyId: 4, nextEventSeq: 5 });
   });
@@ -169,7 +170,7 @@ describe("생성(12.3 단계 3)", () => {
     core.submit("startWave", {});
     core.step();
     expect(core.snapshot().enemies).toEqual([
-      { id: 1, enemyType: "normal", trait: "speedBoost", hp: 100, maxHp: 100, speedPerTick: 6500, pathProgress: 6500, baseDamage: 1, killReward: 7, slows: [] },
+      { id: 1, enemyType: "normal", trait: "speedBoost", hp: 100, maxHp: 100, speedPerTick: 6500, pathProgress: 6500, baseDamage: 1, killReward: 7, slows: [], burnReadyTick: 0 },
     ]);
   });
 });
@@ -197,7 +198,7 @@ describe("이동·기지 도달(12.3 단계 6)", () => {
     core.submit("startWave", {});
     for (let t = 1; t <= 8; t++) core.step();
     expect(core.snapshot().enemies).toEqual([
-      { id: 1, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 4000, pathProgress: 32000, baseDamage: 1, killReward: 5, slows: [] },
+      { id: 1, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 4000, pathProgress: 32000, baseDamage: 1, killReward: 5, slows: [], burnReadyTick: 0 },
     ]);
     const ev = core.step();
     expect(ev[0]).toMatchObject({ type: "enemyReachedBase", enemyId: 1, baseHpAfter: 24, tick: 9 });
@@ -370,7 +371,7 @@ describe("재도전", () => {
     const { attemptId: b, ...rest0 } = createAttempt(bundle, STAGE2_ID, 1).snapshot();
     expect([a, b]).toEqual([2, 1]);
     expect(rest).toEqual(rest0);
-    expect(retry.snapshot().counters).toEqual({ nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1 });
+    expect(retry.snapshot().counters).toEqual({ nextCommandSeq: 1, nextEnemyId: 1, nextEventSeq: 1, nextProjectileId: 1, nextTowerId: 1, nextZoneId: 1 });
     expect(retry.ledger()).toEqual([]);
     // 새 시도 진행이 이전 시도에 영향 없음
     const frozen = first.snapshot();
@@ -382,6 +383,6 @@ describe("재도전", () => {
 
 describe("코드 버전", () => {
   it("ATTEMPT_CODE_VERSION 은 리플레이 호환성 검사에 쓰는 고정 문자열", () => {
-    expect(ATTEMPT_CODE_VERSION).toBe("attempt-v3");
+    expect(ATTEMPT_CODE_VERSION).toBe("attempt-v4");
   });
 });

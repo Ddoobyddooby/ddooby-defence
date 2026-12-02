@@ -32,6 +32,8 @@ export interface TowerDetail {
   readonly rangeText: string;
   readonly aoeText: string | null;
   readonly slowText: string | null;
+  /** 마법탑 불꽃 장판: "0.50초마다 2 / 2.00초"(없거나 피해 0 이면 null). */
+  readonly burnText: string | null;
   readonly targetingMode: TargetingMode;
   /** 다음 강화 가격(Lv4 면 null). */
   readonly upgradeCost: number | null;
@@ -120,6 +122,7 @@ export function towerDetailOf(snapshot: Snapshot, content: StageContent, towerId
     rangeText: formatHundredths(stats.rangeMt / 10),
     aoeText: stats.aoeRadiusMt === undefined ? null : formatHundredths(stats.aoeRadiusMt / 10),
     slowText: stats.slowBp === undefined ? null : `${Math.round((stats.slowBp as number) / 100)}% / ${formatHundredths((stats.slowDurationMs as number) / 10)}${STR.hud.seconds}`,
+    burnText: stats.burnDamage === undefined || stats.burnDamage === 0 ? null : `${formatHundredths((stats.burnIntervalMs as number) / 10)}${STR.hud.seconds}마다 ${stats.burnDamage} / ${formatHundredths((stats.burnDurationMs as number) / 10)}${STR.hud.seconds}`,
     targetingMode: t.targetingMode,
     upgradeCost,
     canAffordUpgrade: upgradeCost !== null && snapshot.gold >= upgradeCost,

@@ -45,7 +45,7 @@ export function validBundle(): Plain {
     towers: [
       tower("archer", 100, [150, 250, 400], { damage: 10, rangeMt: 5000 }, {}),
       tower("ballista", 200, [300, 500, 800], { damage: 40, rangeMt: 7000 }, {}),
-      tower("mage", 180, [250, 400, 700], { damage: 20, rangeMt: 4000, aoeRadiusMt: 1500 }, { aoeRadiusMt: 100 }),
+      tower("mage", 180, [250, 400, 700], { damage: 20, rangeMt: 4000, aoeRadiusMt: 1500, burnDamage: 2, burnDurationMs: 2000, burnIntervalMs: 500 }, { aoeRadiusMt: 100, burnDamage: 1, burnDurationMs: 0, burnIntervalMs: 0 }),
       tower("frost", 120, [160, 260, 420], { damage: 4, rangeMt: 3000, slowBp: 3000, slowDurationMs: 2000 }, { slowBp: 500, slowDurationMs: 0 }),
     ],
     enemies: [

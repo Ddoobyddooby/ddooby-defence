@@ -34,6 +34,16 @@ export interface SnapProjectile {
   readonly slowBp: number | null;
   readonly aoeRadiusMt: number | null;
 }
+/** 불꽃 장판(BURN-01, SIM-CONTRACT 14.9). 렌더는 이것으로 바닥 불꽃을 그린다. */
+export interface SnapBurnZone {
+  readonly zoneId: number;
+  readonly towerId: number;
+  readonly x: number;
+  readonly y: number;
+  readonly radiusMt: number;
+  readonly startTick: number;
+  readonly expireTick: number;
+}
 export type Phase = "preparation" | "combat" | "victory" | "defeat";
 export interface Snapshot {
   readonly tick: number;
@@ -49,6 +59,7 @@ export interface Snapshot {
   readonly towers: readonly SnapTower[];
   readonly enemies: readonly SnapEnemy[];
   readonly projectiles: readonly SnapProjectile[];
+  readonly burnZones: readonly SnapBurnZone[];
 }
 
 /** UI 선택 상태(코어 밖). UI-CONTRACT 6절 표. */

@@ -398,7 +398,7 @@ describe("F9 골든 갱신 가드: 입력 정의가 같은데 결과가 달라�
   it("입력 정의 변경(명령 추가)·코드 버전 변경은 결과가 달라도 허용되고 모든 시나리오를 쓴다", () => {
     for (const mutate of [
       (_: Scenario, g: Golden): Golden => ({ ...regressed(g, 1), input: { ...g.input, endPolicy: 123_456 } }),
-      (_: Scenario, g: Golden): Golden => ({ ...regressed(g, 1), record: { ...regressed(g, 1).record, codeVersion: "attempt-v4" } }),
+      (_: Scenario, g: Golden): Golden => ({ ...regressed(g, 1), record: { ...regressed(g, 1).record, codeVersion: "attempt-v3" } }),
     ]) {
       const store = files();
       const { io, writes } = memoryIo(store);

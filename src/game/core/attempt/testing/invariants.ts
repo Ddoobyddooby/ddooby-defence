@@ -32,8 +32,13 @@ interface SnapProjectile {
   targetEnemyId: number | null;
   expireTick: number;
 }
+interface SnapZone {
+  zoneId: number;
+  expireTick: number;
+}
 interface Snap {
   gold: number;
+  burnZones: SnapZone[];
   consumedEconomyEvents: string[];
   towers: SnapTower[];
   enemies: SnapEnemy[];
@@ -103,6 +108,17 @@ export class InvariantChecker {
       if (new Set(sources).size !== sources.length) this.fail(tick, "둔화 출처 중복 없음", `enemy ${e.id}: ${sources.join(",")}`);
       if (sources.some((id, i) => i > 0 && id <= sources[i - 1])) this.fail(tick, "둔화 출처 오름차순", `enemy ${e.id}`);
       for (const x of e.slows) if (x.expireTick <= tick) this.fail(tick, "둔화 expireTick>T", `enemy ${e.id}: expireTick ${x.expireTick}`);
+    }
+
+    // ── 불꽃 장판 (14.9) ──
+    for (const z of s.burnZones) if (z.expireTick <= tick) this.fail(tick, "장판 expireTick>T", `zone ${z.zoneId}: expireTick ${z.expireTick}`);
+    const zids = s.burnZones.map((z) => z.zoneId);
+    if (zids.some((id, i) => i > 0 && id <= zids[i - 1])) this.fail(tick, "장판 ID 오름차순·중복 없음", zids.join(","));
+    const zoneHits = new Set<number>();
+    for (const e of evs) {
+      if (e.type !== "enemyDamaged" || e.zoneId === undefined) continue;
+      if (zoneHits.has(e.enemyId as number)) this.fail(tick, "적당 틱 장판 피해 1회", `enemy ${String(e.enemyId)}`);
+      zoneHits.add(e.enemyId as number);
     }
 
     // 이벤트 순서 기반: 타워당 1발, 투사체는 정확히 하나로 끝남, hp 0 이 된 적은 이후 비대상

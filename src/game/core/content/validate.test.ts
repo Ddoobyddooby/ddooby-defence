@@ -165,6 +165,28 @@ describe("11.2 필드 범위(하한-1/하한/상한/상한+1)", () => {
     expectRange("towers[1].levels.base.rangeMt", 1, 25_000, "global");
     expectRange("towers[2].levels.base.aoeRadiusMt", 1, 25_000, "global");
   });
+  it("BURN-01 불꽃 장판 필드(14.9): burnDamage 0..10000, 지속 50..60000(50 배수), 간격 50..60000(50 배수)·간격 ≤ 지속", () => {
+    expectRange("towers[2].levels.base.burnDamage", 0, 10_000, "global");
+    expectRange("towers[2].levels.base.burnDurationMs", 50, 60_000, "global", 50);
+    // 간격: 지속을 60000 으로 올려 간격 상한을 따로 본다. 간격 > 지속이면 오류, 같으면 통과
+    const err = (patches: [string, unknown][]): string[] => globalPaths(withValues(patches));
+    expect(err([["towers[2].levels.base.burnDurationMs", 60_000], ["towers[2].levels.base.burnIntervalMs", 60_000]])).not.toContain("towers[2].levels.base.burnIntervalMs");
+    expect(err([["towers[2].levels.base.burnDurationMs", 60_000], ["towers[2].levels.base.burnIntervalMs", 60_050]])).toContain("towers[2].levels.base.burnIntervalMs");
+    expect(err([["towers[2].levels.base.burnIntervalMs", 0]])).toContain("towers[2].levels.base.burnIntervalMs");
+    expect(err([["towers[2].levels.base.burnIntervalMs", 525]])).toContain("towers[2].levels.base.burnIntervalMs");
+    expect(err([["towers[2].levels.base.burnIntervalMs", 2000]])).not.toContain("towers[2].levels.base.burnIntervalMs"); // 간격 == 지속(2000)
+    expect(err([["towers[2].levels.base.burnIntervalMs", 2050]])).toContain("towers[2].levels.base.burnIntervalMs"); // 간격 > 지속
+    // 증분으로 레벨 결과가 간격 > 지속이 되면 그 레벨 경로에서 오류
+    expect(err([["towers[2].levels.increments[0].burnIntervalMs", 1600]])).toContain("towers[2].levels.increments[0].burnIntervalMs");
+  });
+  it("BURN-01 종류별 필드: mage 만 burn*(누락·다른 종류의 burn* 모두 오류)", () => {
+    for (const f of ["burnDamage", "burnDurationMs", "burnIntervalMs"]) {
+      expectGlobalError(withDeleted(`towers[2].levels.base.${f}`), `towers[2].levels.base.${f}`);
+      expectGlobalError(withDeleted(`towers[2].levels.increments[1].${f}`), `towers[2].levels.increments[1].${f}`);
+      expectGlobalError(withValue(`towers[0].levels.base.${f}`, 50), `towers[0].levels.base.${f}`);
+      expectGlobalError(withValue(`towers[3].levels.increments[0].${f}`, 0), `towers[3].levels.increments[0].${f}`);
+    }
+  });
   it("속도 20..100000, 20의 배수", () => {
     expectRange("enemies[0].speedMtPerSec", 20, 100_000, "global", 20);
     expectRange("towers[0].levels.base.projectileSpeedMtPerSec", 20, 100_000, "global", 20);

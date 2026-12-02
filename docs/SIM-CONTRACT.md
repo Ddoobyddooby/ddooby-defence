@@ -272,7 +272,7 @@ Stage 6                Stage 7                Stage 8
 |---|---|
 | `towers` | 정확히 4개, `type` ∈ `archer`·`ballista`·`mage`·`frost` 각 1개. `buildCost`, `upgradeCosts: [Lv2, Lv3, Lv4]`, `levels: { base, increments: [Lv2, Lv3, Lv4] }`. 각 증분은 base와 **같은 필드 전부**를 가진 정수(음수·0 허용). **증분은 강화 1회마다 누적**된다: `Lv2 = base + inc[0]`, `Lv3 = Lv2 + inc[1]`, `Lv4 = Lv3 + inc[2]` |
 | 타워 레벨 필드(공통) | `damage`, `attackPeriodMs`, `rangeMt`, `projectileSpeedMtPerSec`, `projectileTtlMs` |
-| 타워 레벨 필드(종류별) | `mage`: `aoeRadiusMt` · `frost`: `slowBp`, `slowDurationMs`. 다른 종류에 이 필드가 있으면 오류 |
+| 타워 레벨 필드(종류별) | `mage`: `aoeRadiusMt`, `burnDamage`, `burnDurationMs`, `burnIntervalMs`(14.9, BURN-01) · `frost`: `slowBp`, `slowDurationMs`. 다른 종류에 이 필드가 있으면 오류 |
 | `enemies` | 정확히 4개, `type` ∈ `normal`·`fast`·`heavy`·`swarm` 각 1개. `hp`, `speedMtPerSec`, `baseDamage`(기지 피해), `killReward` |
 | `traits` | 정확히 3개, `type` ∈ `controlResistance`·`hpBoost`·`speedBoost` 각 1개. `controlResistance`: `resistBp` · `hpBoost`: `hpBoostBp` · `speedBoost`: `speedBoostBp`. 공통 `killRewardBonus`(특성 처치 보상 가산, 정책 미정이므로 0 허용) |
 | `economy` | `refundRateBp`(전 스테이지 공통) |
@@ -293,6 +293,8 @@ Stage 6                Stage 7                Stage 8
 | 골드(`buildCost`·`upgradeCosts`·`initialGold`·`clearReward`·`killReward`) | 1 ≤ v ≤ 1,000,000. `killRewardBonus`만 0 ≤ v ≤ 1,000,000 |
 | `hp`, `damage`, `baseDamage`, `baseHp` | 1 ≤ v ≤ 1,000,000 |
 | `rangeMt`, `aoeRadiusMt` | 1 ≤ v ≤ 25,000 (맵 대각선 약 20,600mt) |
+| `burnDamage` | 0 ≤ v ≤ 10,000 (0이면 장판 없음) |
+| `burnDurationMs`, `burnIntervalMs` | 50의 배수, 50 ≤ v ≤ 60,000, `burnIntervalMs ≤ burnDurationMs` |
 | 속도(`speedMtPerSec`·`projectileSpeedMtPerSec`) | 20 ≤ v ≤ 100,000, 20의 배수 (3.1절) |
 | 지속 시간(`attackPeriodMs`·`projectileTtlMs`·`slowDurationMs`·`prepMs`) | 50 ≤ v ≤ 600,000, 50의 배수 (2절 하한) |
 | `startMs` | 0 ≤ v ≤ 600,000, 50의 배수 |
@@ -501,6 +503,21 @@ Stage 6                Stage 7                Stage 8
 - `ATTEMPT_CODE_VERSION`을 `attempt-v3`로 올린다(7.3절: 스냅샷 형식·틱 규칙 변경).
 - **렌더/VFX 분리:** 코어 상태에는 VFX 전용 필드(보간 위치·잔상·VFX TTL)를 두지 않는다. 취소·만료된 투사체의 시각 잔상은 렌더 쪽이 이벤트로 처리한다(UI-01).
 
+### 14.9 마법 불꽃 장판 (BURN-01, 사용자 결정 2026-11-27)
+
+- **투사체:** `aoe` 투사체에 발사 시 고정값 `burnDamage`, `burnDurationTicks`(= ms/50), `burnIntervalTicks`를 더한다(그 밖은 `null`).
+- **생성:** 4단계 (a)에서 `aoe`가 폭발하면(폭발 피해 적용 **후**) `burnDamage > 0`일 때 장판을 만든다: `burnZones`에 `{ zoneId(카운터), towerId, x, y(= impact), radiusMt(= 투사체 aoeRadiusMt), damage(= burnDamage), intervalTicks, startTick: T+1, expireTick: T+1+burnDurationTicks }`, 이벤트 `burnZoneCreated{zoneId, towerId, x, y, radiusMt, expireTick}`. 수명 만료로 사라지는 aoe는 장판을 만들지 않는다.
+- **4단계 순서:** **(a) 투사체 → (a′) 장판 피해 → (b) 발사.** (a′):
+  1. `T ≥ expireTick`인 장판을 `zoneId` 순으로 제거(이벤트 없음, 상태로 비교).
+  2. 살아 있는 적을 `enemyId` 순으로: `T ≥ burnReadyTick`이고, `startTick ≤ T`인 장판 중 적 위치와 중심 거리² ≤ `radiusMt²`(경계 포함)인 장판이 있으면, 그중 `damage`가 가장 큰 장판 하나(동률이면 작은 `zoneId`)의 `damage`를 적용하고 `burnReadyTick = T + 그 장판 intervalTicks`. 이벤트 `enemyDamaged{enemyId, projectileId: null, zoneId, towerId, damage, hpAfter}`. **겹쳐도 피해는 한 번**(사용자 결정).
+  - 같은 틱 (a)에서 만든 장판은 `startTick = T+1`이라 그 틱엔 피해 없음(폭발과 이중 피해 방지).
+- **적 상태:** `burnReadyTick`(생성 시 0). 스냅샷 대상.
+- **수명:** 장판은 단계와 무관하게 `expireTick`까지 남는다(준비 단계에서도 시간 흐름에 따라 만료, 적이 없으면 피해 없음). 웨이브 완료 판정을 막지 않는다. 판매된 타워의 장판도 그대로.
+- **처치:** 장판 피해로 HP 0이 된 적은 5단계에서 보통처럼 처치 골드(정확히 한 번). 피해 비중·처치는 `towerId`에 귀속.
+- **훅·렌더:** 장판은 상태이므로 렌더는 스냅샷 `burnZones`로 그린다(바닥 불꽃, 만료 직전 흐려짐은 시각 전용).
+- 불변식 추가: 틱 종료 시 모든 장판 `expireTick > T`, `zoneId` 오름차순·중복 없음. 적 하나는 한 틱에 장판 피해 최대 1회.
+- 스냅샷 형식·틱 규칙 변경 → `ATTEMPT_CODE_VERSION` `attempt-v4`, 골든 R1~R3·G1~G7 재기록(사유: BURN-01).
+
 ### 14.8 불변식 (테스트·리플레이로 감시)
 
 - 틱 종료 시: 모든 `single` 투사체의 대상이 존재. 모든 `slows` 항목 `expireTick > T`, 적마다 `sourceTowerId` 중복 없음. 투사체 `expireTick ≥ T`.
@@ -569,6 +586,7 @@ Stage 6                Stage 7                Stage 8
 
 - **위치:** `src/game/balance/regression/`(`scripts.ts` 고정 명령 스크립트, `scenarios.ts`, `regression.test.ts`, `golden/G1~G5.json`). 코어는 `content/`를 import하지 않는 규칙을 지키려고 코어 밖에 두고, 15.2의 골든 유틸(`core/attempt/regression/golden.ts`: 생성·직렬화·검증·갱신 가드)을 그대로 재사용한다(시나리오 형태 `ScenarioLike`만 일반화, 코어 동작·R1~R3 골든·`ATTEMPT_CODE_VERSION` 무변경).
 - **시나리오:** G1·G2·G3 = 스테이지 1·2·3 균형 봇(B1) 승리, G6·G7 = 스테이지 4·5 균형 봇(B1) 승리(STAGE-45, bal-02-v1), G4 = 스테이지 3 초보 봇(B2) 패배, G5 = 스테이지 1 혼합 스크립트(조기 시작·전투 중 설치/강화·준비 중 판매·타깃 변경·전투 중 판매 거부). 각각 틱별 해시·결과·원장 비교, 새 코어 2회 재생, 매 틱 불변식(15.2·15.4와 같은 수준)을 검증한다.
+- **BURN-01 재기록(2026-11-28, `attempt-v4`):** 불꽃 장판(14.9)으로 코어 스냅샷(`burnZones`·적 `burnReadyTick`·카운터 `nextZoneId`)·이벤트·틱 규칙이 바뀌어 코어 R1~R3와 실제 수치 G1~G7을 모두 재기록했다(사유 BURN-01). 마법탑이 없는 시나리오(G4 등)도 해시가 바뀌며, 마법탑이 있는 시나리오는 장판 피해로 결과(틱 수·남은 HP)도 달라진다. 변경 사유가 장판뿐임은 재기록 전후 비교(장판 끈 콘텐츠로 돌리면 결과가 옛 골든과 같은지)로 확인했다.
 - **명령은 고정 스크립트:** B1·B2 명령은 봇 실행에서 한 번 기록해 `scripts.ts`에 그대로 저장했다. 테스트는 봇을 다시 돌리지 않으므로 봇·자리 점수 변경이 골든을 흔들지 않는다(스크립트를 고쳤다면 골든 갱신 사유).
 - **수치 변경 가드:** (1) `GAME_CONTENT.contentVersion`이 `scenarios.ts`의 `GOLDEN_CONTENT_VERSION`과 다르면 실패, (2) 골든 `input.contentHash`가 현재 수치의 해시와 다르면(버전을 올리지 않고 값만 바꾼 경우 포함) 실패. 조용히 통과하거나 자동 갱신하지 않는다.
 - **갱신:** `npm run golden:update`가 코어 R1~R3와 실제 수치 골든을 함께 갱신한다(15.2 가드 동일: 최초 생성·코드 버전 변경·입력(콘텐츠 해시·스크립트) 변경만 허용, 같은 코드 버전·같은 입력에서 결과가 달라지면 회귀로 거부). 수치를 바꾸는 변경은 BALANCE.md 9절 절차(버전 올림·재승인) 후 이 명령을 실행하고 `GOLDEN_CONTENT_VERSION`을 고친다.

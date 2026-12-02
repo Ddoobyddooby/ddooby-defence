@@ -40,6 +40,7 @@
 | REQ-TOWER-10 | 단일 투사체: 발사 시 대상·스탯 고정, 사거리 밖도 추적, 대상 사망·기지 도달 시 게임플레이 투사체 취소 | SPEC 4절 | SIM-02 | `attempt/combat.test.ts` 취소·만료·추적(사거리 밖 추적, 대상 사망·기지 도달 취소) | **통과**(`50b320b`) |
 | REQ-TOWER-11 | 명중과 수명 만료가 같은 시각이면 명중 우선 | SPEC 4절 | SIM-02 | `attempt/combat.test.ts` 같은 틱 명중 == 만료 → 명중 | **통과**(`50b320b`, TTL 판정 = 이동·명중 후, SIM-CONTRACT 14.4) |
 | REQ-TOWER-12 | 마법 광역은 고정 충돌 좌표에서 폭발, 반경 안이면 타워 사거리 밖 적도 피해 | SPEC 4절 | SIM-02 | `attempt/combat.test.ts` aoe(고정 충돌점, 사거리 밖 피해, 반경 경계, 노린 적 소멸 후 폭발, 만료 시 미폭발) | **통과**(`50b320b`) |
+| REQ-TOWER-13 | 마법 불꽃 장판: 폭발 자리에 짧게 남아 지나가는 적 여럿에게 약한 지속 피해(겹쳐도 피해 중첩 없음, 가장 센 장판 하나·동률 작은 zoneId) | SPEC 3절(사용자 결정 2026-11-27), SIM-CONTRACT 11.1·11.2·14.9 | BURN-01 | `attempt/burn.test.ts`(생성·만료·간격·경계·겹침·처치 1회·판매 후 유지·준비 단계 만료·결정성·불변식), `content/validate.test.ts`(burn 필드), `phaser/burnZones.test.ts`(렌더 계산), `session/hudView.test.ts`(정보 창), 골든 R1~R3·G1~G7(attempt-v4) | 구현·자동 검증 통과(커밋은 보고 참조). 수치(bal-03-v1)는 사용자 승인 전 후보 |
 
 ### REQ-ENEMY — 적·특성·둔화 (게이트 CORE, QA ENMD)
 

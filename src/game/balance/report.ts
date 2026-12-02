@@ -1,6 +1,7 @@
 // BAL-01 보고서 생성: 번들 → Markdown. 순수 함수(파일·콘솔 출력은 호출자 몫).
 import type { ContentBundle, TowerType } from "../core/content/types";
 import { STAGES, collectData, evaluateCriteria, type BalanceData } from "./criteria";
+import { towerLevelStats } from "../core/content/levelStats";
 import type { BotId } from "./bots";
 import type { RunResult } from "./runner";
 
@@ -36,6 +37,16 @@ export const TUNING_HISTORY_V2: readonly string[] = [
   "봇 규칙·맵·공통 수치(타워·적·특성·경제)는 바꾸지 않았다.",
 ];
 
+/** BURN-01(bal-03-v1) 후보 선택 이력: 마법 불꽃 장판 수치를 낮춰 가며 B1 결과(남은 기지 HP S3/S4/S5)와 BALX 통과 수를 본 것. 기준선 bal-02-v1 = 83.3/79.2/77.8, 11/11. */
+export const TUNING_HISTORY_V3: readonly string[] = [
+  "계약 시작점(장판 2/3/3/4, 2000ms, 간격 500ms, 폭발 12/+8/+8/+10): B1 S1·S2·S4·S5 100%, S3 96.7% 로 8/11(BALX-03·05·07 실패). 마법 범위 장판이 밀집 호위를 쓸어내 모든 스테이지가 쉬워짐.",
+  "장판을 1/1/2/2·500ms 까지 약하게(적 한 마리 최대 1~2): 10/11 — S3 만 93.3% 로 BALX-03 실패(장판 0 이면 83.3%, 1틱·피해 1 이어도 같음). 피해 합이 2 를 넘으면 S4·S5 도 100%. 사용자 결정: 장판은 눈에 띄는 세기로 두고(피해 2/3/3/4, 지속 1500ms, 간격 500ms = 한 마리 최대 6~12) 난이도를 다시 맞춘다.",
+  "폭발 피해를 내려 장판에 나누기(결정 d): BALX-09(마법 Lv1·Lv4 단독 DPS > 서리)가 하한(Lv1 11, Lv4 약 29)을 정해 폭발 11/+6/+6/+6 이 최소. 그래도 B1 은 S1~S5 100% 로 9/11(BALX-03·07 실패) — 폭발을 줄여서는 불가.",
+  "웨이브 마릿수 ×1.2~1.8·간격 ×0.5~0.75(밀도↑)·×1.4~1.8(간격↑) 시도: S3 B1 은 전부 100%(범위 공격이 밀도에 비례해 강해짐), 전투 시간만 늘어 BALX-07 상한 위반. 웨이브 구성은 그대로 두기로 함.",
+  "초기 골드가 가장 잘 듣는 손잡이: S3 400 → 280(B1 100% → 86.7%), S4 420 → 300(→ 75%), S5 440 → 345(→ 50%; 340~347 에서 38.9~50%, 348 부터 83.3% 로 칼날). 나머지(웨이브·기지 HP·준비 시간·타워·적·특성·경제)는 변경 없음. 결과 11/11.",
+  "대조: 장판을 끄면 bal-02-v1(초기 골드 400/420/440)에서 83.3/79.2/77.8. 이번 값은 S3 86.7 / S4 75 / S5 50 이라 기준(S3 40~90·S4 30~85·S5 25~80)과 S3 ≥ S4 ≥ S5 추세를 만족한다.",
+];
+
 const stageLabel = (s: number): string => `S${s + 1}`;
 
 function runTable(d: BalanceData): string {
@@ -54,11 +65,11 @@ function b1Detail(d: BalanceData): string {
       `| ${stageLabel(s)} | ${r.waves.map((w) => w.combatSeconds).join(" / ")} | ${r.waves.map((w) => w.leaks).join(" / ")} | ${r.seconds}s | ${r.towersAtFirstWave} | ${r.levelDist.join("/")} | ${r.incomeKill}+${r.incomeWaveClear} | ${r.spentBuild}+${r.spentUpgrade} | ${r.finalGold} |`,
     );
   }
-  const share = ["", "| 스테이지 | " + TOWERS.join(" | ") + " |", "|---|" + TOWERS.map(() => "---").join("|") + "|"];
+  const share = ["", "| 스테이지 | " + TOWERS.join(" | ") + " | 장판(마법에 포함) |", "|---|" + TOWERS.map(() => "---").join("|") + "|---|"];
   for (const s of STAGES) {
     const r = d.runs.B1[s];
     const total = TOWERS.reduce((n, t) => n + r.damageByTower[t], 0) || 1;
-    share.push(`| ${stageLabel(s)} | ${TOWERS.map((t) => `${Math.round((r.damageByTower[t] * 1000) / total) / 10}%`).join(" | ")} |`);
+    share.push(`| ${stageLabel(s)} | ${TOWERS.map((t) => `${Math.round((r.damageByTower[t] * 1000) / total) / 10}%`).join(" | ")} | ${Math.round((r.burnDamage * 1000) / total) / 10}% |`);
   }
   return rows.join("\n") + "\n\n타워별 피해 비중(B1):\n" + share.join("\n");
 }
@@ -74,9 +85,15 @@ function valueTable(bundle: ContentBundle): string {
   for (const x of bundle.towers) t.push(`| ${x.type} | ${x.buildCost} | ${x.upgradeCosts.join("/")} | ${x.levels.base.damage} | ${x.levels.base.attackPeriodMs} | ${x.levels.base.rangeMt} |`);
   const e = ["", "| 적 | HP | 속도(mt/s) | 기지 피해 | 처치 보상 |", "|---|---|---|---|---|"];
   for (const x of bundle.enemies) e.push(`| ${x.type} | ${x.hp} | ${x.speedMtPerSec} | ${x.baseDamage} | ${x.killReward} |`);
+  const mage = bundle.towers.find((x) => x.type === "mage");
+  const burn = ["", "| 마법탑 불꽃 장판(BURN-01) | Lv1 | Lv2 | Lv3 | Lv4 |", "|---|---|---|---|---|"];
+  if (mage !== undefined) {
+    const lv = [1, 2, 3, 4].map((n) => towerLevelStats(mage, n));
+    burn.push(`| 장판 피해(간격마다) | ${lv.map((x) => x.burnDamage).join(" | ")} |`, `| 지속(ms) | ${lv.map((x) => x.burnDurationMs).join(" | ")} |`, `| 간격(ms) | ${lv.map((x) => x.burnIntervalMs).join(" | ")} |`);
+  }
   const s = ["", "| 스테이지 | 초기 골드 | 기지 HP | 웨이브 수 |", "|---|---|---|---|"];
   for (const x of bundle.stages) s.push(`| ${x.stageId} | ${x.initialGold} | ${x.baseHp} | ${x.waves.length} (준비 ${x.waves.map((w) => w.prepMs / 1000).join("/")}s) |`);
-  return [...t, ...e, ...s].join("\n");
+  return [...t, ...burn, ...e, ...s].join("\n");
 }
 
 export function buildReport(bundle: ContentBundle, data: BalanceData = collectData(bundle)): string {
@@ -91,6 +108,6 @@ export function buildReport(bundle: ContentBundle, data: BalanceData = collectDa
   L.push("## 3. B1 상세", "", b1Detail(data), "");
   L.push("## 4. 역할 측정 (스테이지 2 경로, 골드 800, 단일 적×단일 타워)", "", roleTable(data), "");
   L.push("## 5. 후보 수치 요약", "", valueTable(bundle), "");
-  L.push("## 6. 튜닝 이력 (시도한 값 → 결과)", "", "Stage 1~3(bal-01-v1)", "", ...TUNING_HISTORY_V1.map((h, i) => `${i + 1}. ${h}`), "", "Stage 4·5(bal-02-v1)", "", ...TUNING_HISTORY_V2.map((h, i) => `${i + 1}. ${h}`), "");
+  L.push("## 6. 튜닝 이력 (시도한 값 → 결과)", "", "Stage 1~3(bal-01-v1)", "", ...TUNING_HISTORY_V1.map((h, i) => `${i + 1}. ${h}`), "", "Stage 4·5(bal-02-v1)", "", ...TUNING_HISTORY_V2.map((h, i) => `${i + 1}. ${h}`), "", "마법 불꽃 장판(bal-03-v1, BURN-01)", "", ...TUNING_HISTORY_V3.map((h, i) => `${i + 1}. ${h}`), "");
   return L.join("\n");
 }

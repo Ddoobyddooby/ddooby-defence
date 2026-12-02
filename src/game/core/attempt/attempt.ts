@@ -20,12 +20,13 @@ import type {
   AttemptHooks,
   AttemptOutcome,
   AttemptPhase,
+  BurnZoneView,
   EnemyView,
   LedgerEntry,
   SlowView,
 } from "./types";
 
-export const ATTEMPT_CODE_VERSION = "attempt-v3";
+export const ATTEMPT_CODE_VERSION = "attempt-v4";
 
 /** 생성 경로를 createAttempt 하나로 강제하는 모듈 비공개 토큰. */
 const CREATE_TOKEN: unique symbol = Symbol("AttemptCore.create");
@@ -52,6 +53,8 @@ interface EnemyState {
   killReward: number;
   /** 활성 둔화, sourceTowerId 오름차순(14.2). */
   slows: SlowView[];
+  /** T >= burnReadyTick 이면 불꽃 장판 피해를 받을 수 있다(14.9). */
+  burnReadyTick: number;
 }
 
 interface ProjectileState {
@@ -67,6 +70,10 @@ interface ProjectileState {
   aoeRadiusMt: number | null;
   slowBp: number | null;
   slowDurationTicks: number | null;
+  /** 14.9: aoe 만. 발사 시 고정. 그 밖은 null. */
+  burnDamage: number | null;
+  burnDurationTicks: number | null;
+  burnIntervalTicks: number | null;
 }
 
 interface TowerState {
@@ -103,6 +110,8 @@ interface State {
   enemies: EnemyState[];
   towers: TowerState[];
   projectiles: ProjectileState[];
+  /** 불꽃 장판(14.9), zoneId 오름차순. */
+  burnZones: BurnZoneView[];
   queue: Command[];
   consumed: string[];
   ledger: LedgerEntry[];
@@ -191,6 +200,7 @@ export class AttemptCore {
       enemies: [],
       towers: [],
       projectiles: [],
+      burnZones: [],
       queue: [],
       consumed: [],
       ledger: [],
@@ -247,6 +257,7 @@ export class AttemptCore {
       {
         attemptId: s.attemptId,
         baseHp: s.baseHp,
+        burnZones: sortByNumber(s.burnZones, (z) => z.zoneId).map((z) => ({ ...z })),
         consumedEconomyEvents: sortCodeUnit(s.consumed),
         counters: { ...s.counters },
         enemies: sortByNumber(s.enemies, (e) => e.id).map((e) => ({ ...e, slows: sortByNumber(e.slows, (x) => x.sourceTowerId).map((x) => ({ ...x })) })),
@@ -463,6 +474,7 @@ export class AttemptCore {
       baseDamage: def.baseDamage,
       killReward,
       slows: [],
+      burnReadyTick: 0,
     });
     this.emit(k, EVENT_TYPE.enemySpawned, {
       enemyId: id,
@@ -474,9 +486,10 @@ export class AttemptCore {
     });
   }
 
-  /** 4단계(14.4): (a) 기존 투사체 → (b) 타워 발사 → TEST_ONLY `fire` 훅. HP 만 줄이고 제거는 5단계가 한다. */
+  /** 4단계(14.4·14.9): (a) 기존 투사체 → (a′) 불꽃 장판 피해 → (b) 타워 발사 → TEST_ONLY `fire` 훅. HP 만 줄이고 제거는 5단계가 한다. */
   private stage4Combat(k: Work): void {
     this.advanceProjectiles(k);
+    this.burnZoneDamage(k);
     this.fireTowers(k);
     this.runFireHook(k);
   }
@@ -551,6 +564,39 @@ export class AttemptCore {
     for (const e of sortByNumber(k.w.enemies, (x) => x.id)) {
       if (e.hp > 0 && dist2(this.enemyPos(e), impact) <= r2) this.damageEnemy(k, e, p);
     }
+    // 14.9: 폭발 피해 적용 후 장판 생성. 같은 틱엔 피해 없음(startTick = T+1).
+    if (p.burnDamage !== null && p.burnDamage > 0) {
+      const zoneId = takeId(k.w.counters, "zone");
+      const startTick = addSafe(k.T, 1);
+      const expireTick = addSafe(startTick, p.burnDurationTicks as number);
+      k.w.burnZones.push({ zoneId, towerId: p.towerId, x: impact.x, y: impact.y, radiusMt: radius, damage: p.burnDamage, intervalTicks: p.burnIntervalTicks as number, startTick, expireTick });
+      this.emit(k, EVENT_TYPE.burnZoneCreated, { expireTick, radiusMt: radius, towerId: p.towerId, x: impact.x, y: impact.y, zoneId });
+    }
+  }
+
+  /**
+   * (a′) 불꽃 장판 피해(14.9): 만료 장판 제거(zoneId 순) → 살아 있는 적을 enemyId 순으로, 준비된(T ≥ burnReadyTick) 적이
+   * 시작된(startTick ≤ T) 장판 안(거리² ≤ 반경², 경계 포함)에 있으면 가장 센 장판 하나(동률이면 작은 zoneId)의 피해를 한 번 받는다. 겹쳐도 중첩 없음.
+   */
+  private burnZoneDamage(k: Work): void {
+    const { w, T } = k;
+    w.burnZones = sortByNumber(w.burnZones, (z) => z.zoneId).filter((z) => z.expireTick > T);
+    if (w.burnZones.length === 0) return;
+    for (const e of sortByNumber(w.enemies, (x) => x.id)) {
+      if (e.hp <= 0 || T < e.burnReadyTick) continue;
+      const pos = this.enemyPos(e);
+      let best: BurnZoneView | undefined;
+      for (const z of w.burnZones) {
+        if (z.startTick > T) continue;
+        const r2 = mulSafe(z.radiusMt, z.radiusMt);
+        if (dist2(pos, { x: z.x, y: z.y }) > r2) continue;
+        if (best === undefined || z.damage > best.damage) best = z; // zoneId 오름차순으로 훑으므로 동률은 먼저(작은 id)가 남는다
+      }
+      if (best === undefined) continue;
+      e.hp = Math.max(0, e.hp - best.damage);
+      e.burnReadyTick = addSafe(T, best.intervalTicks);
+      this.emit(k, EVENT_TYPE.enemyDamaged, { damage: best.damage, enemyId: e.id, hpAfter: e.hp, projectileId: null, towerId: best.towerId, zoneId: best.zoneId });
+    }
   }
 
   /** (b) towerId 오름차순. 후보가 없으면 nextFireTick 을 유지한다(준비된 채 대기). */
@@ -587,6 +633,9 @@ export class AttemptCore {
         aoeRadiusMt: aoe ? (stats.aoeRadiusMt as number) : null,
         slowBp: tower.type === "frost" ? (stats.slowBp as number) : null,
         slowDurationTicks: tower.type === "frost" ? durationMsToTicks(stats.slowDurationMs, "slowDurationMs") : null,
+        burnDamage: aoe ? (stats.burnDamage as number) : null,
+        burnDurationTicks: aoe ? durationMsToTicks(stats.burnDurationMs as number, "burnDurationMs") : null,
+        burnIntervalTicks: aoe ? durationMsToTicks(stats.burnIntervalMs as number, "burnIntervalMs") : null,
       });
       tower.nextFireTick = addSafe(T, durationMsToTicks(stats.attackPeriodMs, "attackPeriodMs"));
       this.emit(k, EVENT_TYPE.projectileFired, {
