@@ -3,7 +3,7 @@
 import type { Cell } from "../core/grid";
 import { validateContent, validateStageForEntry } from "../core/content/validate";
 import type { ContentValidation, StageContent, TowerType } from "../core/content/types";
-import { createRecordedAttempt, type RecordedAttempt } from "../core/attempt/record";
+import { createAttempt, type AttemptCore } from "../core/attempt/attempt";
 import type { AttemptEvent } from "../core/attempt/types";
 import type { TargetingMode } from "../core/sim/commands";
 import { rejectText, STAGE_NAMES, STR } from "../ui/strings.ko";
@@ -76,7 +76,8 @@ export interface SessionOptions {
 
 interface Battle {
   readonly stageIndex: number;
-  readonly rec: RecordedAttempt;
+  /** 제품 경로는 리플레이를 쓰지 않으므로 기록기(틱별 스냅샷 복제·정규화·해시·보관)를 거치지 않고 코어를 직접 쓴다(REL-01b F2). 코어 규칙은 같다. */
+  readonly rec: { readonly core: AttemptCore };
   prev: Snapshot | null;
   curr: Snapshot;
   ui: UiState;
@@ -201,7 +202,7 @@ export class GameSession {
       return false;
     }
     this.attemptCounter += 1;
-    const rec = createRecordedAttempt(this.bundle, card.stageId, this.attemptCounter);
+    const rec = { core: createAttempt(this.bundle, card.stageId, this.attemptCounter) };
     const curr = rec.core.snapshot() as unknown as Snapshot;
     this.battle = { stageIndex: index, rec, prev: null, curr, ui: EMPTY_UI, feedback: null, markedClear: false, pending: new Set() };
     this.acc = 0;
