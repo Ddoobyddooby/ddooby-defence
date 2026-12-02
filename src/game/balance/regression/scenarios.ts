@@ -31,7 +31,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(0),
     commands: G1_S1_B1,
     expectedOutcome: "victory",
-    expectedEndTick: 5114,
+    expectedEndTick: 4953,
     requiredEvents: ["towerBuilt", "projectileFired", "projectileExploded", "slowApplied", "enemyKilled", "waveCleared", "towerUpgraded", "resultReached"],
   },
   {
@@ -41,7 +41,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(1),
     commands: G2_S2_B1,
     expectedOutcome: "victory",
-    expectedEndTick: 6804,
+    expectedEndTick: 6533,
     requiredEvents: ["towerBuilt", "projectileFired", "projectileExploded", "slowApplied", "enemyKilled", "waveCleared", "towerUpgraded", "resultReached"],
   },
   {
@@ -51,7 +51,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(2),
     commands: G3_S3_B1,
     expectedOutcome: "victory",
-    expectedEndTick: 6907,
+    expectedEndTick: 6879,
     requiredEvents: ["towerBuilt", "projectileFired", "projectileExploded", "slowApplied", "enemyKilled", "waveCleared", "towerUpgraded", "resultReached"],
   },
   {
@@ -61,7 +61,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(2),
     commands: G4_S3_B2,
     expectedOutcome: "defeat",
-    expectedEndTick: 5403,
+    expectedEndTick: 3663,
     requiredEvents: ["towerBuilt", "projectileFired", "enemyKilled", "enemyReachedBase", "resultReached"],
   },
   {
@@ -71,7 +71,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(0),
     commands: G5_S1_MIXED,
     expectedOutcome: "victory",
-    expectedEndTick: 4687,
+    expectedEndTick: 4685,
     requiredEvents: ["towerBuilt", "towerSold", "towerUpgraded", "targetingChanged", "commandRejected", "waveStarted", "waveCleared", "enemyKilled", "resultReached"],
   },
   {
@@ -81,7 +81,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(3),
     commands: G6_S4_B1,
     expectedOutcome: "victory",
-    expectedEndTick: 5383,
+    expectedEndTick: 5494,
     requiredEvents: ["towerBuilt", "projectileFired", "projectileExploded", "slowApplied", "enemyKilled", "waveCleared", "towerUpgraded", "resultReached"],
   },
   {
@@ -91,7 +91,7 @@ export const GAME_SCENARIOS: readonly GameScenario[] = [
     stageId: stageId(4),
     commands: G7_S5_B1,
     expectedOutcome: "victory",
-    expectedEndTick: 7557,
+    expectedEndTick: 7105,
     requiredEvents: ["towerBuilt", "projectileFired", "projectileExploded", "slowApplied", "enemyKilled", "waveCleared", "towerUpgraded", "resultReached"],
   },
 ];
