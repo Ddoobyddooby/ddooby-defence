@@ -83,7 +83,8 @@ function start(b: unknown, builds: readonly Build[], hooks = {}): Sim {
 const ONE = [seg(0, 0, 1)];
 
 describe("순수 타깃 선택 pickTarget (14.6)", () => {
-  const c = (id: number, pathProgress: number, hp: number, d2: number): TargetCandidate => ({ id, pathProgress, hp, d2 });
+  // 같은 경로(길이 50000mt) 후보: 남은 거리 = 50000 − 진행도. 길이가 다른 경로 사이 비교는 map-routes.test.ts.
+  const c = (id: number, pathProgress: number, hp: number, d2: number): TargetCandidate => ({ id, remainingMt: 50000 - pathProgress, hp, d2 });
   const permutations = <T>(xs: readonly T[]): T[][] =>
     xs.length <= 1 ? [[...xs]] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
   const ids = (mode: TargetingMode, list: readonly TargetCandidate[]): number[] => permutations(list).map((p) => pickTarget(mode, p)?.id ?? -1);
@@ -543,7 +544,7 @@ describe("전투 포함 리플레이 (7.3·7.4)", () => {
     const base = run(commands());
     expect(firstMismatch(base, run(commands(2)))?.tick).toBe(10);
   });
-  it("ATTEMPT_CODE_VERSION 은 attempt-v3", () => {
+  it("ATTEMPT_CODE_VERSION 은 attempt-v4", () => {
     expect(ATTEMPT_CODE_VERSION).toBe("attempt-v4");
   });
 });

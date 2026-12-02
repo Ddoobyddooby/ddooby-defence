@@ -55,9 +55,17 @@ const STAGE5_WAVES: WaveDef[] = [
   wave(4, 8000, 200, [s(0, 2000, 5, "heavy", "hpBoost"), s(500, 2000, 5, "heavy", "controlResistance"), s(3000, 250, 140, "swarm"), s(7000, 700, 44, "fast", "speedBoost")]),
 ];
 
-const WAVES = [STAGE1_WAVES, STAGE2_WAVES, STAGE3_WAVES, STAGE4_WAVES, STAGE5_WAVES];
-const BASE_HP = [24, 40, 30, 24, 18];
-const INITIAL_GOLD = [300, 350, 280, 300, 345];
+// Stage 6~8(STAGE-68, 갈림길·여러 입구 맵): **임시 웨이브**(1단계 구현용, 균형 bal-04-v1 에서 BALANCE 8.2 기준으로 교체 예정, 아직 승인값 아님).
+// Stage 5 웨이브를 마릿수 배율로 키워 난이도 순서 S5<S6<S7<S8 의 거친 근사만 만든다.
+const scaled = (waves: WaveDef[], num: number, den: number): WaveDef[] =>
+  waves.map((wv) => ({ ...wv, segments: wv.segments.map((sg) => ({ ...sg, count: Math.max(1, Math.round((sg.count * num) / den)) })) }));
+const STAGE6_WAVES = scaled(STAGE5_WAVES, 11, 10);
+const STAGE7_WAVES = scaled(STAGE5_WAVES, 12, 10);
+const STAGE8_WAVES = scaled(STAGE5_WAVES, 13, 10);
+
+const WAVES = [STAGE1_WAVES, STAGE2_WAVES, STAGE3_WAVES, STAGE4_WAVES, STAGE5_WAVES, STAGE6_WAVES, STAGE7_WAVES, STAGE8_WAVES];
+const BASE_HP = [24, 40, 30, 24, 18, 18, 16, 15];
+const INITIAL_GOLD = [300, 350, 280, 300, 345, 450, 460, 470];
 
 export const GAME_CONTENT: ContentBundle = {
   contentVersion: "bal-03-v1",
