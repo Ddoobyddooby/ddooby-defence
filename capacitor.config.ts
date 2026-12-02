@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.ddooby.defence",
-  appName: "Ddooby Defence",
+  appName: "뚜디",
   webDir: "out",
   plugins: {
     // MOB-03: 화면 가장자리 여백은 MainActivity가 좌우 대칭으로 직접 처리한다(카메라 구멍 반대쪽도 같은 폭).

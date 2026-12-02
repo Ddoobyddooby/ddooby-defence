@@ -67,6 +67,7 @@ export const STR = {
     button: "크레딧",
     title: "크레딧",
     close: "닫기",
+    version: "버전",
     music: "음악",
     sfx: "효과음",
     musicLine: '"War Humans March" — tridentkeep, Bobjt',
