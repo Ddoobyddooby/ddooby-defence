@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// REL-01a: 버전 이름은 package.json 한 곳에서 읽는다. 올릴 때 versionCode도 함께 올린다(docs/RELEASE.md).
+def appVersionName = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+
+// REL-01a: 릴리스 서명 정보는 저장소 밖 ~/.ddooby-defence-release/keystore.properties 에서만 읽는다.
+// (storeFile, storePassword, keyAlias, keyPassword) 파일이 없으면 릴리스 빌드는 아래 메시지로 실패한다.
+def keystorePropsFile = new File(System.getProperty('user.home'), '.ddooby-defence-release/keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace = "com.ddooby.defence"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,7 +19,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +27,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -51,4 +73,11 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// 릴리스 빌드 작업이 그래프에 있으면 서명 파일 유무를 먼저 확인해 명확히 실패시킨다.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.name.toLowerCase().contains('release') && it.project == project && it.name.startsWith('assemble') || it.name.startsWith('bundle') && it.name.toLowerCase().contains('release') } && !keystorePropsFile.exists()) {
+        throw new GradleException("릴리스 서명 설정이 없습니다: ${keystorePropsFile} (storeFile·storePassword·keyAlias·keyPassword). docs/RELEASE.md 참고. 키스토어는 저장소에 넣지 않습니다.")
+    }
 }

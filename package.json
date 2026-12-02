@@ -1,6 +1,6 @@
 {
   "name": "ddooby-defence",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -14,6 +14,7 @@
     "golden:update": "GOLDEN_UPDATE=1 vitest run src/game/core/attempt/regression/regression.test.ts src/game/balance/regression/regression.test.ts",
     "android:sync": "next build && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:release": "next build && cap sync android && cd android && ./gradlew assembleRelease",
     "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk"
   },
   "dependencies": {

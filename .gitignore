@@ -42,3 +42,8 @@ next-env.d.ts
 
 # oh-my-claudecode local state
 /.omc/
+
+# REL-01a: 릴리스 서명 키·설정은 저장소에 넣지 않는다
+*.jks
+*.keystore
+keystore.properties

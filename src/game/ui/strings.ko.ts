@@ -19,7 +19,7 @@ export const REJECT_TEXT: Readonly<Record<string, string>> = {
 export const rejectText = (reason: string): string => REJECT_TEXT[reason] ?? `명령이 거부되었습니다(${reason})`;
 
 export const STR = {
-  title: "Ddooby Defence",
+  title: "뚜비 디펜스",
   stageSelect: "스테이지 선택",
   pickStage: "플레이할 스테이지를 고르세요",
   card: { locked: "잠김", available: "선택 가능", cleared: "클리어", contentError: "콘텐츠 오류" },
@@ -67,6 +67,7 @@ export const STR = {
     button: "크레딧",
     title: "크레딧",
     close: "닫기",
+    version: "버전",
     music: "음악",
     sfx: "효과음",
     musicLine: '"War Humans March" — tridentkeep, Bobjt',
