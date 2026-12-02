@@ -17,7 +17,7 @@ import { paletteOf, UI_COLORS } from "./palette";
 import { ASSET_NAMES, themeOf, assetUrl, decorKey, enemyKey, gateKey, groundKey, pathKey, PROJECTILE_SPRITE, spawnKey, towerKey, TRAIT_SPRITE } from "./assets";
 import { animationDelta } from "./animClock";
 import { backingSize, clientToArea, renderScale } from "./dpr";
-import { computePathTiles, groundVariant, spawnRotation } from "./pathTiles";
+import { computePathTiles, groundVariant, pathSprites } from "./pathTiles";
 import { burnZoneVisual } from "./burnZones";
 import { computeDecor, type DecorCell } from "./decor";
 import { enemyBarLayout, ImagePool } from "./sprites";
@@ -284,7 +284,6 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
     private buildMapImages(stageIndex: number, map: CompiledStageMap): void {
       this.clearMapImages();
       const stage = themeOf(stageIndex); // 그림은 테마 번호로 찾는다(Stage 4·5 는 설원·폐허 재사용)
-      const spawnRot = spawnRotation(map);
       const { tile, originX, originY } = this.geo;
       const tiles = computePathTiles(map);
       const onPath = new Set(tiles.map((t) => t.row * 18 + t.col));
@@ -302,9 +301,9 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
       for (const t of tiles) {
         const cx = originX + t.col * tile + tile / 2;
         const cy = originY + t.row * tile + tile / 2;
-        const pk = pathKey(stage, t.base);
-        if (this.has(pk)) add(pk, cx, cy, tile, 2, 0.5, 0.5, t.rotation);
-        if (t.kind === "spawn" && this.has(spawnKey(stage))) add(spawnKey(stage), cx, cy, tile, 3, 0.5, 0.5, spawnRot);
+        // 길 그림(T자는 그림이 없으면 직선+모퉁이 겹침, SIM-CONTRACT 10.3).
+        for (const sp of pathSprites(t, (b) => this.has(pathKey(stage, b)))) add(pathKey(stage, sp.base), cx, cy, tile, 2, 0.5, 0.5, sp.rotation);
+        if (t.kind === "spawn" && this.has(spawnKey(stage))) add(spawnKey(stage), cx, cy, tile, 3, 0.5, 0.5, t.spawnRotation ?? 0);
         // 성문은 칸보다 위로 커도 된다(규격 3.1): 가로·세로 1.5칸, 아래쪽 기준점 = 칸 아래.
         if (t.kind === "gate" && this.has(gateKey(stage))) add(gateKey(stage), Math.min(cx, originX + 18 * tile - (tile * 1.5) / 2), originY + (t.row + 1) * tile, tile * 1.5, 3, 0.5, 1); // 맵 오른쪽 끝에서 잘리지 않게 안쪽으로 당긴다
       }
@@ -312,10 +311,10 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
 
     private enemyMt(frame: RenderFrame, id: number, curr: Snapshot["enemies"][number]): { x: number; y: number } {
       const map = this.map as CompiledStageMap;
-      const now = progressToPosition(map, curr.pathProgress);
+      const now = progressToPosition(map, curr.pathProgress, curr.routeIndex);
       const before = frame.prev?.enemies.find((e) => e.id === id);
       if (before === undefined) return now;
-      const was = progressToPosition(map, before.pathProgress);
+      const was = progressToPosition(map, before.pathProgress, before.routeIndex);
       return { x: lerp(was.x, now.x, frame.alpha), y: lerp(was.y, now.y, frame.alpha) };
     }
 

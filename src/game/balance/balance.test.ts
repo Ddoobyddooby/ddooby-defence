@@ -1,14 +1,14 @@
-// BAL-01·STAGE-45 — 수치(bal-03-v1)가 BALANCE 4절·8.1 통과 기준 BALX-01~11 을 만족하는지 고정한다. 봇 9종×5스테이지 + 역할 16회 + 추적 10회를 한 번만 모아 기준마다 단언한다.
+// BAL-01·STAGE-45·STAGE-68 — 수치(bal-04-v1)가 BALANCE 4절·8.1·8.2 통과 기준 BALX-01~11 을 만족하는지 고정한다. 봇 9종×8스테이지 + 역할 16회 + 추적 10회를 한 번만 모아 기준마다 단언한다.
 import { beforeAll, describe, expect, it } from "vitest";
 import { GAME_CONTENT } from "../content/gameContent";
 import { isStagePlayable, validateContent } from "../core/content/validate";
 import { compileStageMap } from "../core/map";
 import { STAGE_MAPS } from "../content/stageMaps";
-import { createBot } from "./bots";
+import { createBot, type BotView } from "./bots";
 import { collectData, evaluateCriteria, type BalanceData, type Criterion } from "./criteria";
-import { pathSamples, rankCells, scoreCell } from "./placement";
+import { pathSamples, rankCells, routeSamples, scoreCell } from "./placement";
 import { buildReport } from "./report";
-import { runBot } from "./runner";
+import { runBot, runWithBot } from "./runner";
 
 let data: BalanceData;
 let criteria: Criterion[];
@@ -20,14 +20,14 @@ beforeAll(() => {
 
 describe("후보 번들", () => {
   it("버전·환급률·특성 처치 보상 보너스가 BALANCE 1절 결정을 따른다", () => {
-    expect(GAME_CONTENT.contentVersion).toBe("bal-03-v1");
+    expect(GAME_CONTENT.contentVersion).toBe("bal-04-v1");
     expect(GAME_CONTENT.economy.refundRateBp).toBe(7000);
     expect(GAME_CONTENT.traits.every((t) => t.killRewardBonus > 0)).toBe(true);
   });
   it("콘텐츠 검증을 통과하고 맵은 승인된 STAGE_MAPS 그대로다", () => {
     const v = validateContent(GAME_CONTENT);
     expect(v.globalErrors).toEqual([]);
-    [0, 1, 2].forEach((i) => expect(isStagePlayable(v, i)).toBe(true));
+    GAME_CONTENT.stages.forEach((_, i) => expect(isStagePlayable(v, i)).toBe(true));
     GAME_CONTENT.stages.forEach((s, i) => expect(s.map).toEqual(STAGE_MAPS[i]));
   });
 });
@@ -69,6 +69,33 @@ describe("timeout 은 패배로 세지 않는다(리뷰 F1)", () => {
     const ok = (d: BalanceData) => evaluateCriteria(GAME_CONTENT, d).find((c) => c.id === "BALX-09")!.detail.includes("× 서리 제외");
     expect(ok(withOutcome(["B5"], 2, "timeout"))).toBe(true);
     expect(ok(withOutcome(["B5"], 2, "defeat"))).toBe(false);
+  });
+});
+
+describe("갈림길 맵 봇 배치(STAGE-68, BALANCE 8.2)", () => {
+  it("B1 이 설치한 타워가 Stage 6~8 의 모든 경로를 덮는다(경로마다 Lv1 사거리 표본 ≥ 1)", () => {
+    for (const st of [5, 6, 7]) {
+      const map = compileStageMap(STAGE_MAPS[st]);
+      const per = routeSamples(map);
+      expect(per.length).toBe(2);
+      const b1 = createBot("B1");
+      let last: BotView | null = null;
+      runWithBot(GAME_CONTENT, st, { ...b1, act: (v) => ((last = v), b1.act(v)) }, { stopAfterWave: 1 });
+      const v = last as BotView | null;
+      expect(v).not.toBeNull();
+      expect(v!.towers.length).toBeGreaterThanOrEqual(3);
+      per.forEach((samples, r) => {
+        const cover = v!.towers.reduce((n, t) => n + scoreCell(samples, t.col, t.row, GAME_CONTENT.towers.find((d) => d.type === t.type)!.levels.base.rangeMt), 0);
+        expect(cover, `S${st + 1} 경로 ${r}`).toBeGreaterThan(0);
+      });
+    }
+  });
+  it("경로가 하나인 Stage 1~5 의 B1 배치는 가장 점수 높은 칸 그대로(경로별 규칙이 개입하지 않는다)", () => {
+    for (const st of [0, 2, 4]) {
+      const map = compileStageMap(STAGE_MAPS[st]);
+      expect(routeSamples(map)).toHaveLength(1);
+      expect(routeSamples(map)[0]).toEqual(pathSamples(map));
+    }
   });
 });
 

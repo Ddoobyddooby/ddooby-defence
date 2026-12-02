@@ -4,7 +4,7 @@ import type { ContentBundle, StageContent, TowerType } from "../core/content/typ
 import { compileStageMap } from "../core/map";
 import { TICK_MS } from "../core/sim/time";
 import { createBot, type Bot, type BotCommand, type BotId, type BotLabel, type BotTower, type BotView } from "./bots";
-import { pathSamples, rankCells, type ScoredCell } from "./placement";
+import { pathSamples, rankCells, routeSamples, scoreCell, type ScoredCell } from "./placement";
 
 const TOWER_TYPES_LIST: readonly TowerType[] = ["archer", "ballista", "mage", "frost"];
 
@@ -68,6 +68,27 @@ interface Snap {
   readonly towers: readonly { towerId: number; type: TowerType; level: number; cell: { col: number; row: number } }[];
 }
 
+/** 봇이 보는 자리 정보(점수순 후보·경로 수·경로별 덮는 표본 수). 러너와 스크립트 기록기가 같은 것을 쓴다. */
+export function botContext(content: StageContent): Pick<BotView, "ranked" | "routeCount" | "routeCover"> {
+  const map = compileStageMap(content.stage.map);
+  const samples = pathSamples(map);
+  const ranked = {} as Record<TowerType, readonly ScoredCell[]>;
+  for (const t of content.global.towers) ranked[t.type] = rankCells(map, samples, t.levels.base.rangeMt);
+  const perRoute = routeSamples(map);
+  const rangeOfType = new Map<TowerType, number>(content.global.towers.map((t) => [t.type, t.levels.base.rangeMt]));
+  const coverCache = new Map<string, readonly number[]>();
+  const routeCover = (type: TowerType, col: number, row: number): readonly number[] => {
+    const key = `${type}:${col}:${row}`;
+    let v = coverCache.get(key);
+    if (v === undefined) {
+      v = perRoute.map((s) => scoreCell(s, col, row, rangeOfType.get(type)!));
+      coverCache.set(key, v);
+    }
+    return v;
+  };
+  return { ranked, routeCount: map.routes.length, routeCover };
+}
+
 export function runBot(bundle: ContentBundle, stageIndex: number, botId: BotId, opts: RunOptions = {}): RunResult {
   return runWithBot(bundle, stageIndex, createBot(botId), opts);
 }
@@ -77,10 +98,7 @@ export function runWithBot(bundle: ContentBundle, stageIndex: number, bot: Bot, 
   const rec = opts.trace ? createRecordedAttempt(bundle, stageDef.stageId, 1) : null;
   const core: RecordedCore = rec !== null ? rec.core : createAttempt(bundle, stageDef.stageId, 1);
   const content: StageContent = core.stageContent;
-  const map = compileStageMap(content.stage.map);
-  const samples = pathSamples(map);
-  const ranked = {} as Record<TowerType, readonly ScoredCell[]>;
-  for (const t of content.global.towers) ranked[t.type] = rankCells(map, samples, t.levels.base.rangeMt);
+  const { ranked, routeCount, routeCover } = botContext(content);
 
   const maxTicks = opts.maxTicks ?? 24000;
   const towerTypeById = new Map<number, TowerType>();
@@ -112,7 +130,7 @@ export function runWithBot(bundle: ContentBundle, stageIndex: number, bot: Bot, 
     towerCountNow = snap.towers.length;
     if (snap.phase === "preparation" || snap.phase === "combat") {
       const towers: BotTower[] = snap.towers.map((t) => ({ towerId: t.towerId, type: t.type, level: t.level, col: t.cell.col, row: t.cell.row }));
-      const view: BotView = { tick: snap.tick, phase: snap.phase, gold: snap.gold, waveIndex: snap.waveIndex, towers, stage: content, ranked };
+      const view: BotView = { tick: snap.tick, phase: snap.phase, gold: snap.gold, waveIndex: snap.waveIndex, towers, stage: content, ranked, routeCount, routeCover };
       for (const c of bot.act(view) as BotCommand[]) core.submit(c.kind, c.payload);
     }
     const events = core.step();

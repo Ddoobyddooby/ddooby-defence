@@ -22,6 +22,8 @@ export interface EnemyView {
   /** 둔화 전 기본 속도(속도 강화 반영, mt/틱). 생성 시 고정. */
   readonly speedPerTick: number;
   readonly pathProgress: number;
+  /** 이 적이 따라가는 경로 번호(SIM-CONTRACT 10.3). 경로 1개 맵은 항상 0. */
+  readonly routeIndex: number;
   readonly baseDamage: number;
   /** 유형 killReward + 특성 killRewardBonus. */
   readonly killReward: number;

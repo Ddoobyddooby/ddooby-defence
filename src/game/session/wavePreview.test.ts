@@ -71,6 +71,6 @@ describe("GAME_CONTENT 전 스테이지·웨이브", () => {
         n++;
       });
     }
-    expect(n).toBe(25);
+    expect(n).toBe(40);
   });
 });

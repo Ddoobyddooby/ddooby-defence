@@ -2,7 +2,7 @@
 // 모두 Graphics 의 최소 부분집합(GraphicsLike)만 쓴다. 게임 상태는 읽기만 한다.
 import type { EnemyType, TowerType, TraitType } from "../core/content/types";
 import { CELL_MT, type CompiledStageMap } from "../core/map/stageMap";
-import { computePathTiles, groundVariant } from "./pathTiles";
+import { computePathTiles, groundVariant, pathSprites, type PathTileBase } from "./pathTiles";
 import { ENEMY_COLORS, ENEMY_RADIUS, TOWER_COLORS, TRAIT_COLORS, UI_COLORS, type StagePalette } from "./palette";
 
 export interface GraphicsLike {
@@ -32,7 +32,7 @@ export const screenY = (geo: MapGeometry, yMt: number): number => geo.originY + 
 /** 맵에 그림이 있는지 알려 주는 조회기. 없는 요소만 아래 단순 도형으로 대체한다. */
 export interface MapArt {
   hasGround(variant: 1 | 2 | 3): boolean;
-  hasPath(base: "straight" | "corner"): boolean;
+  hasPath(base: PathTileBase): boolean;
   hasSpawn(): boolean;
   hasGate(): boolean;
 }
@@ -49,7 +49,7 @@ export function drawMap(g: GraphicsLike, areaW: number, areaH: number, geo: MapG
     for (let col = 0; col < 18; col++) {
       const pt = tiles.get(row * 18 + col);
       if (pt !== undefined) {
-        if (art.hasPath(pt.base)) continue;
+        if (pathSprites(pt, art.hasPath).length > 0) continue;
         g.fillStyle(palette.path, 1);
         g.fillRect(originX + col * tile, originY + row * tile, tile, tile);
         g.lineStyle(1, palette.pathEdge, 0.6);
@@ -60,15 +60,20 @@ export function drawMap(g: GraphicsLike, areaW: number, areaH: number, geo: MapG
       }
     }
   }
-  const first = map.pathCells[0];
   const last = map.pathCells[map.pathCells.length - 1];
   if (!art.hasSpawn()) {
-    // 출발 칸: 밝은 마름모
-    const sx = originX + (first.col + 0.5) * tile;
-    const sy = originY + (first.row + 0.5) * tile;
-    g.fillStyle(palette.start, 0.9);
-    g.fillTriangle(sx, sy - tile * 0.3, sx - tile * 0.3, sy, sx + tile * 0.3, sy);
-    g.fillTriangle(sx, sy + tile * 0.3, sx - tile * 0.3, sy, sx + tile * 0.3, sy);
+    // 출발 칸(경로마다, 같은 칸이면 한 번): 밝은 마름모
+    const drawn = new Set<number>();
+    for (const r of map.routes) {
+      const first = r.pathCells[0];
+      if (drawn.has(first.row * 18 + first.col)) continue;
+      drawn.add(first.row * 18 + first.col);
+      const sx = originX + (first.col + 0.5) * tile;
+      const sy = originY + (first.row + 0.5) * tile;
+      g.fillStyle(palette.start, 0.9);
+      g.fillTriangle(sx, sy - tile * 0.3, sx - tile * 0.3, sy, sx + tile * 0.3, sy);
+      g.fillTriangle(sx, sy + tile * 0.3, sx - tile * 0.3, sy, sx + tile * 0.3, sy);
+    }
   }
   if (!art.hasGate()) {
     // 기지(성문): 어두운 문 + 청록 깃발

@@ -11,6 +11,7 @@ import { drainCommands, submitCommand, type Command, type SubmitResult, type Tar
 import { SimStateError } from "../sim/errors";
 import { EVENT_TYPE, REJECT_REASON, type EventType, type RejectReason } from "../sim/events";
 import { baseSpeedPerTick, boostedMaxHp, boostedSpeedPerTick, effectiveSlowBp, refundFor, slowedSpeedPerTick } from "../sim/formulas";
+import { pickRouteIndex } from "../sim/hash";
 import { createIdCounters, takeId, type IdCounters } from "../sim/ids";
 import { addSafe, assertSafeInteger, isqrt, mulSafe, roundDiv } from "../sim/intmath";
 import { durationMsToTicks } from "../sim/time";
@@ -26,7 +27,7 @@ import type {
   SlowView,
 } from "./types";
 
-export const ATTEMPT_CODE_VERSION = "attempt-v4";
+export const ATTEMPT_CODE_VERSION = "attempt-v5";
 
 /** 생성 경로를 createAttempt 하나로 강제하는 모듈 비공개 토큰. */
 const CREATE_TOKEN: unique symbol = Symbol("AttemptCore.create");
@@ -49,6 +50,7 @@ interface EnemyState {
   maxHp: number;
   speedPerTick: number;
   pathProgress: number;
+  routeIndex: number;
   baseDamage: number;
   killReward: number;
   /** 활성 둔화, sourceTowerId 오름차순(14.2). */
@@ -168,7 +170,6 @@ export class AttemptCore {
   private stepping = false;
   private readonly stage: StageContent;
   private readonly map: CompiledStageMap;
-  private readonly pathLengthMt: number;
   private readonly hooks: AttemptHooks;
   readonly contentHash: string;
 
@@ -181,7 +182,6 @@ export class AttemptCore {
     this.contentHash = contentHash;
     this.hooks = hooks;
     this.map = compileStageMap(stage.stage.map);
-    this.pathLengthMt = this.map.pathLengthMt;
     this.s = {
       attemptId,
       stageId: stage.stage.stageId,
@@ -463,6 +463,7 @@ export class AttemptCore {
     const speedPerTick = trait?.speedBoostBp !== undefined ? boostedSpeedPerTick(baseSpeed, trait.speedBoostBp) : baseSpeed;
     const killReward = addSafe(def.killReward, trait?.killRewardBonus ?? 0);
     const id = takeId(w.counters, "enemy");
+    const routeIndex = pickRouteIndex(this.stage.stage.stageId, id, this.map.routes.length);
     w.enemies.push({
       id,
       enemyType: item.enemyType,
@@ -471,6 +472,7 @@ export class AttemptCore {
       maxHp,
       speedPerTick,
       pathProgress: 0,
+      routeIndex,
       baseDamage: def.baseDamage,
       killReward,
       slows: [],
@@ -480,6 +482,7 @@ export class AttemptCore {
       enemyId: id,
       enemyType: item.enemyType,
       maxHp,
+      routeIndex,
       segmentIndex: item.segmentIndex,
       speedPerTick,
       trait: item.trait,
@@ -495,7 +498,7 @@ export class AttemptCore {
   }
 
   private enemyPos(e: EnemyState): PointMt {
-    return progressToPosition(this.map, e.pathProgress);
+    return progressToPosition(this.map, e.pathProgress, e.routeIndex);
   }
 
   /** (a) projectileId 오름차순. 취소 → 이동 → 명중/폭발 → 만료(명중 우선). */
@@ -611,7 +614,7 @@ export class AttemptCore {
       for (const e of w.enemies) {
         if (e.hp <= 0) continue;
         const d2 = dist2(center, this.enemyPos(e));
-        if (d2 <= range2) candidates.push({ id: e.id, pathProgress: e.pathProgress, hp: e.hp, d2 });
+        if (d2 <= range2) candidates.push({ id: e.id, remainingMt: this.map.routes[e.routeIndex].pathLengthMt - e.pathProgress, hp: e.hp, d2 });
       }
       const chosen = pickTarget(tower.targetingMode, candidates);
       if (chosen === undefined) continue;
@@ -692,7 +695,7 @@ export class AttemptCore {
       // 14.5: 가장 큰 실효 둔화 하나만 적용(나머지는 유지되어 만료 후 드러남). 최소 속도 1.
       const speed = e.slows.length === 0 ? e.speedPerTick : slowedSpeedPerTick(e.speedPerTick, Math.max(...e.slows.map((x) => x.slowBp)));
       e.pathProgress = addSafe(e.pathProgress, speed);
-      if (e.pathProgress >= this.pathLengthMt) {
+      if (e.pathProgress >= this.map.routes[e.routeIndex].pathLengthMt) {
         w.enemies.splice(w.enemies.indexOf(e), 1);
         w.baseHp = Math.max(0, w.baseHp - e.baseDamage);
         this.emit(k, EVENT_TYPE.enemyReachedBase, { baseDamage: e.baseDamage, baseHpAfter: w.baseHp, enemyId: e.id });

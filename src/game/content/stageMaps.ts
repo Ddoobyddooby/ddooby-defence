@@ -32,4 +32,26 @@ export const STAGE_MAPS: readonly StageMap[] = [
     waypoints: [w(0, 1), w(16, 1), w(16, 8), w(1, 8), w(1, 4), w(12, 4)],
     reservedCells: [],
   },
+  // MAP-02(2026-12-02, 사용자 승인 후보 SIM-CONTRACT 10.3.1): 갈림길·여러 입구 맵. extraRoutes 가 있으면 경로 번호 r = 0(waypoints), 1.. (extraRoutes).
+  // Stage 6 사막 — 한 출발점에서 갈라졌다 합류하는 두 길(위·아래 우회).
+  {
+    stageId: "stage-6-sand-oasis",
+    waypoints: [w(0, 8), w(2, 8), w(2, 4), w(5, 4), w(5, 1), w(12, 1), w(12, 4), w(15, 4), w(15, 8), w(17, 8)],
+    extraRoutes: [[w(0, 8), w(2, 8), w(2, 4), w(5, 4), w(5, 7), w(12, 7), w(12, 4), w(15, 4), w(15, 8), w(17, 8)]],
+    reservedCells: [],
+  },
+  // Stage 7 화산 — 입구 2곳(위·아래)에서 들어와 중간에서 합쳐 기지로.
+  {
+    stageId: "stage-7-ember-road",
+    waypoints: [w(1, 0), w(1, 3), w(5, 3), w(5, 1), w(9, 1), w(9, 4), w(13, 4), w(13, 1), w(16, 1), w(16, 7), w(13, 7)],
+    extraRoutes: [[w(1, 9), w(1, 6), w(5, 6), w(5, 8), w(9, 8), w(9, 4), w(13, 4), w(13, 1), w(16, 1), w(16, 7), w(13, 7)]],
+    reservedCells: [],
+  },
+  // Stage 8 어둠의 숲 — 같은 출발점에서 갈라져 기지에서만 다시 만난다.
+  {
+    stageId: "stage-8-whisper-wood",
+    waypoints: [w(0, 5), w(2, 5), w(2, 1), w(7, 1), w(7, 3), w(11, 3), w(11, 1), w(15, 1), w(15, 5)],
+    extraRoutes: [[w(0, 5), w(2, 5), w(2, 8), w(7, 8), w(7, 6), w(11, 6), w(11, 8), w(15, 8), w(15, 5)]],
+    reservedCells: [],
+  },
 ];

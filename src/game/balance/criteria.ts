@@ -4,7 +4,7 @@ import type { BotId } from "./bots";
 import { runRole, type RoleResult } from "./roles";
 import { runBot, type RunResult } from "./runner";
 
-export const STAGES = [0, 1, 2, 3, 4] as const;
+export const STAGES = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 const ENEMIES: readonly EnemyType[] = ["normal", "fast", "heavy", "swarm"];
 const TOWERS: readonly TowerType[] = ["archer", "ballista", "mage", "frost"];
 const ALL_BOTS: readonly BotId[] = ["B0", "B1", "B2", "B3a", "B3b", "B3c", "B3d", "B4", "B5"];
@@ -44,29 +44,29 @@ export function evaluateCriteria(bundle: ContentBundle, d: BalanceData): Criteri
   const add = (id: string, title: string, pass: boolean, detail: string) => out.push({ id, title, pass, detail });
   const B = (id: BotId, s: number) => d.runs[id][s];
 
-  add("BALX-01", "B0 무대응: 다섯 스테이지 모두 패배, 웨이브 3 안에", STAGES.every((s) => B("B0", s).outcome === "defeat" && B("B0", s).reachedWave <= 3), STAGES.map((s) => `S${s + 1} ${fmt(B("B0", s))} W${B("B0", s).reachedWave}`).join(", "));
-  add("BALX-02", "B1 균형: 다섯 스테이지 모두 승리", STAGES.every((s) => B("B1", s).outcome === "victory"), STAGES.map((s) => `S${s + 1} ${fmt(B("B1", s))}`).join(", "));
-  // BALANCE 4절 + 8.1: S1 ≥ 90, S2 ≥ 70, S3 40~90, S4 30~85, S5 25~80, 그리고 S3 ≥ S4 ≥ S5 경향(차이 ±10%p 허용).
+  add("BALX-01", "B0 무대응: 여덟 스테이지 모두 패배, 웨이브 3 안에", STAGES.every((s) => B("B0", s).outcome === "defeat" && B("B0", s).reachedWave <= 3), STAGES.map((s) => `S${s + 1} ${fmt(B("B0", s))} W${B("B0", s).reachedWave}`).join(", "));
+  add("BALX-02", "B1 균형: 여덟 스테이지 모두 승리", STAGES.every((s) => B("B1", s).outcome === "victory"), STAGES.map((s) => `S${s + 1} ${fmt(B("B1", s))}`).join(", "));
+  // BALANCE 4절 + 8.1 + 8.2: S1 ≥ 90, S2 ≥ 70, S3 40~90, S4 30~85, S5 25~80, S6 25~80, S7 20~75, S8 15~70, 그리고 S3 ≥ S4 ≥ … ≥ S8 경향(앞 스테이지보다 10%p 넘게 높지 않으면 허용).
   const hp = (st: number) => pct(B("B1", st));
-  const hpOk = hp(0) >= 90 && hp(1) >= 70 && hp(2) >= 40 && hp(2) <= 90 && hp(3) >= 30 && hp(3) <= 85 && hp(4) >= 25 && hp(4) <= 80;
-  const trendOk = hp(2) >= hp(3) - 10 && hp(3) >= hp(4) - 10;
+  const hpOk = hp(0) >= 90 && hp(1) >= 70 && hp(2) >= 40 && hp(2) <= 90 && hp(3) >= 30 && hp(3) <= 85 && hp(4) >= 25 && hp(4) <= 80 && hp(5) >= 25 && hp(5) <= 80 && hp(6) >= 20 && hp(6) <= 75 && hp(7) >= 15 && hp(7) <= 70;
+  const trendOk = [3, 4, 5, 6, 7].every((st) => hp(st - 1) >= hp(st) - 10);
   add(
     "BALX-03",
-    "B1 남은 기지 HP: S1 ≥ 90%, S2 ≥ 70%, S3 40~90%, S4 30~85%, S5 25~80%, S3 ≥ S4 ≥ S5(±10%p)",
+    "B1 남은 기지 HP: S1 ≥ 90%, S2 ≥ 70%, S3 40~90%, S4 30~85%, S5 25~80%, S6 25~80%, S7 20~75%, S8 15~70%, S3 ≥ … ≥ S8(±10%p)",
     hpOk && trendOk && STAGES.every((st) => B("B1", st).outcome === "victory"),
     STAGES.map((st) => `S${st + 1} ${hp(st)}%`).join(", "),
   );
-  add("BALX-04", "B2 초보: S1 승리, S3·S4·S5 패배", B("B2", 0).outcome === "victory" && [2, 3, 4].every((st) => B("B2", st).outcome === "defeat"), STAGES.map((s) => `S${s + 1} ${fmt(B("B2", s))}`).join(", "));
+  add("BALX-04", "B2 초보: S1 승리, S3~S8 패배", B("B2", 0).outcome === "victory" && [2, 3, 4, 5, 6, 7].every((st) => B("B2", st).outcome === "defeat"), STAGES.map((s) => `S${s + 1} ${fmt(B("B2", s))}`).join(", "));
   const singles = Object.keys(SINGLE) as BotId[];
-  const hard = [2, 3, 4] as const; // S3·S4·S5
+  const hard = [2, 3, 4, 5, 6, 7] as const; // S3~S8
   const losers = (st: number) => singles.filter((id) => B(id, st).outcome === "defeat");
   const winners = (st: number) => singles.filter((id) => B(id, st).outcome === "victory");
   add(
     "BALX-05",
-    "B3 단일 종류: 4종 모두 S1 승리, S3·S4·S5 각각 2종 이상 패배·승리 종류는 B1 보다 남은 HP 적음",
+    "B3 단일 종류: 4종 모두 S1 승리, S3~S8 각각 2종 이상 패배·승리 종류는 B1 보다 남은 HP 적음",
     singles.every((id) => B(id, 0).outcome === "victory" && hard.every((st) => B(id, st).outcome !== "timeout")) &&
       hard.every((st) => losers(st).length >= 2 && winners(st).every((id) => B(id, st).baseHp < B("B1", st).baseHp)),
-    singles.map((id) => `${id}(${SINGLE[id]}) S1 ${fmt(B(id, 0))} / S3 ${fmt(B(id, 2))} / S4 ${fmt(B(id, 3))} / S5 ${fmt(B(id, 4))}`).join("; "),
+    singles.map((id) => `${id}(${SINGLE[id]}) S1 ${fmt(B(id, 0))}${hard.map((st) => ` / S${st + 1} ${fmt(B(id, st))}`).join("")}`).join("; "),
   );
   add("BALX-06", "B4 조기 시작: S1 승리", B("B4", 0).outcome === "victory", STAGES.map((s) => `S${s + 1} ${fmt(B("B4", s))}`).join(", "));
   // S5 예외(claude-main 결정 2026-11-27): 54칸 경로·중장 속도 때문에 웨이브 전투 ≤ 90초, 스테이지 ≤ 390초. 나머지는 ≤ 75초·≤ 360초.
@@ -138,21 +138,31 @@ export function evaluateCriteria(bundle: ContentBundle, d: BalanceData): Criteri
   const noTrace = STAGES.every((s) => JSON.stringify({ ...d.replay[0][s], hashes: 0 }) === JSON.stringify({ ...B("B1", s), hashes: 0 }));
   add("BALX-10", "결정성: 같은 번들 2회(틱별 해시 포함) 동일, 추적 유무와 무관", same && noTrace, `B1 ${STAGES.map((s) => `S${s + 1} ${d.replay[0][s].hashes?.length ?? 0}틱`).join(", ")} 해시 일치=${same}, 추적 없는 실행과 일치=${noTrace}`);
 
-  // BALX-11 특화(BALANCE 8.1): S4 = 고속형이 전체 적 수의 절반 이상 + 속도 강화 3개 웨이브 이상, S5 = 중장형 기본 체력 합 최대(개체 수 × 기본 HP, 특성 배율 제외) + 체력 강화·제어 저항 각 2개 웨이브 이상.
+  // BALX-11 특화(BALANCE 8.1·8.2): S4 = 고속형이 전체 적 수의 절반 이상 + 속도 강화 3개 웨이브 이상, S5 = 중장형 기본 체력 합 최대(개체 수 × 기본 HP, 특성 배율 제외) + 체력 강화·제어 저항 각 2개 웨이브 이상,
+  // S6 = 고속형+군집형이 전체 적 수의 절반 이상 + 속도 강화 고속형 웨이브 2개 이상, S7 = 중장형 기본 체력 합 최대 + 제어 저항 특성이 붙은 적이 나오는 웨이브 3개 이상(종류 무관, 서리 감속이 통하지 않는 적),
+  // S8 = 적 4종·특성 3종이 모두 나오고 특성이 붙은 웨이브 4개 이상.
   const segs = (st: number) => bundle.stages[st].waves.map((w) => w.segments);
   const countOf = (st: number, t: EnemyType) => segs(st).flat().filter((x) => x.enemyType === t).reduce((n, x) => n + x.count, 0);
-  const total4 = ENEMIES.reduce((n, t) => n + countOf(3, t), 0);
+  const totalOf = (st: number) => ENEMIES.reduce((n, t) => n + countOf(st, t), 0);
+  const total4 = totalOf(3);
   const fastShare = countOf(3, "fast") / total4;
   const wavesWith = (st: number, trait: string, type?: EnemyType) => segs(st).filter((ss) => ss.some((x) => x.trait === trait && (type === undefined || x.enemyType === type))).length;
-  const hpSum = (t: EnemyType) => countOf(4, t) * bundle.enemies.find((e) => e.type === t)!.hp;
-  const heavyMax = ENEMIES.every((t) => t === "heavy" || hpSum(t) < hpSum("heavy"));
+  const hpSum = (st: number, t: EnemyType) => countOf(st, t) * bundle.enemies.find((e) => e.type === t)!.hp;
+  const heavyMax = (st: number) => ENEMIES.every((t) => t === "heavy" || hpSum(st, t) < hpSum(st, "heavy"));
   const s4ok = fastShare >= 0.5 && wavesWith(3, "speedBoost", "fast") >= 3;
-  const s5ok = heavyMax && wavesWith(4, "hpBoost", "heavy") >= 2 && wavesWith(4, "controlResistance", "heavy") >= 2;
+  const s5ok = heavyMax(4) && wavesWith(4, "hpBoost", "heavy") >= 2 && wavesWith(4, "controlResistance", "heavy") >= 2;
+  const fastSwarm6 = (countOf(5, "fast") + countOf(5, "swarm")) / totalOf(5);
+  const s6ok = fastSwarm6 >= 0.5 && wavesWith(5, "speedBoost", "fast") >= 2;
+  const s7ok = heavyMax(6) && wavesWith(6, "controlResistance") >= 3;
+  const allTypes8 = ENEMIES.every((t) => countOf(7, t) > 0);
+  const allTraits8 = (["controlResistance", "hpBoost", "speedBoost"] as const).every((tr) => wavesWith(7, tr) > 0);
+  const traitWaves8 = segs(7).filter((ss) => ss.some((x) => x.trait !== null)).length;
+  const s8ok = allTypes8 && allTraits8 && traitWaves8 >= 4;
   add(
     "BALX-11",
-    "특화: S4 고속형 ≥ 50%·속도 강화 ≥ 3웨이브, S5 중장형 체력 합 최대·체력 강화·제어 저항 각 ≥ 2웨이브",
-    s4ok && s5ok,
-    `S4 고속 ${countOf(3, "fast")}/${total4} (${Math.round(fastShare * 1000) / 10}%), 속도 강화 웨이브 ${wavesWith(3, "speedBoost", "fast")}; S5 체력 합 ${ENEMIES.map((t) => `${t} ${hpSum(t)}`).join("/")}, 체력 강화 웨이브 ${wavesWith(4, "hpBoost", "heavy")}, 제어 저항 웨이브 ${wavesWith(4, "controlResistance", "heavy")}`,
+    "특화: S4 고속형 ≥ 50%·속도 강화 ≥ 3웨이브, S5 중장형 체력 합 최대·체력 강화·제어 저항 각 ≥ 2웨이브, S6 고속+군집 ≥ 50%·속도 강화 ≥ 2웨이브, S7 중장형 체력 합 최대·제어 저항(종류 무관) ≥ 3웨이브, S8 4종·특성 3종 모두·특성 웨이브 ≥ 4",
+    s4ok && s5ok && s6ok && s7ok && s8ok,
+    `S4 고속 ${countOf(3, "fast")}/${total4} (${Math.round(fastShare * 1000) / 10}%), 속도 강화 웨이브 ${wavesWith(3, "speedBoost", "fast")}; S5 체력 합 ${ENEMIES.map((t) => `${t} ${hpSum(4, t)}`).join("/")}, 체력 강화 웨이브 ${wavesWith(4, "hpBoost", "heavy")}, 제어 저항 웨이브 ${wavesWith(4, "controlResistance", "heavy")}; S6 고속+군집 ${countOf(5, "fast") + countOf(5, "swarm")}/${totalOf(5)} (${Math.round(fastSwarm6 * 1000) / 10}%), 속도 강화 웨이브 ${wavesWith(5, "speedBoost", "fast")}; S7 체력 합 ${ENEMIES.map((t) => `${t} ${hpSum(6, t)}`).join("/")}, 제어 저항 웨이브 ${wavesWith(6, "controlResistance")}(중장형 ${wavesWith(6, "controlResistance", "heavy")}); S8 적 ${ENEMIES.map((t) => `${t} ${countOf(7, t)}`).join("/")}, 특성 3종 ${allTraits8 ? "모두" : "일부"}, 특성 웨이브 ${traitWaves8}`,
   );
   return out;
 }

@@ -68,6 +68,43 @@ const PICTURES: Record<string, string[]> = {
     ".################.",
     "..................",
   ],
+  // MAP-02(10.3.1): 갈림길·여러 입구. S = 경로별 출발점, B = 기지.
+  "stage-6-sand-oasis": [
+    "..................",
+    ".....########.....",
+    ".....#......#.....",
+    ".....#......#.....",
+    "..####......####..",
+    "..#..#......#..#..",
+    "..#..#......#..#..",
+    "..#..########..#..",
+    "S##............##B",
+    "..................",
+  ],
+  "stage-7-ember-road": [
+    ".S................",
+    ".#...#####...####.",
+    ".#...#...#...#..#.",
+    ".#####...#...#..#.",
+    ".........#####..#.",
+    ".........#......#.",
+    ".#####...#......#.",
+    ".#...#...#...B###.",
+    ".#...#####........",
+    ".S................",
+  ],
+  "stage-8-whisper-wood": [
+    "..................",
+    "..######...#####..",
+    "..#....#...#...#..",
+    "..#....#####...#..",
+    "..#............#..",
+    "S##............B..",
+    "..#....#####...#..",
+    "..#....#...#...#..",
+    "..######...#####..",
+    "..................",
+  ],
 };
 const EXPECT: Record<string, { path: number; buildable: number; lengthMt: number }> = {
   "stage-1-meadow-outpost": { path: 50, buildable: 130, lengthMt: 49000 },
@@ -75,10 +112,14 @@ const EXPECT: Record<string, { path: number; buildable: number; lengthMt: number
   "stage-3-dusk-ruins": { path: 38, buildable: 142, lengthMt: 37000 },
   "stage-4-frozen-ridge": { path: 36, buildable: 144, lengthMt: 35000 },
   "stage-5-fallen-citadel": { path: 54, buildable: 126, lengthMt: 53000 },
+  // path = 모든 경로 칸의 합집합, lengthMt = 경로 0 의 길이.
+  "stage-6-sand-oasis": { path: 44, buildable: 136, lengthMt: 31000 },
+  "stage-7-ember-road": { path: 53, buildable: 127, lengthMt: 35000 },
+  "stage-8-whisper-wood": { path: 50, buildable: 130, lengthMt: 27000 },
 };
 
-describe("후보 맵 5종 (10.2)", () => {
-  it("맵 5개, stageId 중복 없음", () => {
+describe("후보 맵 8종 (10.2·10.3.1)", () => {
+  it("맵 8개, stageId 중복 없음", () => {
     expect(STAGE_MAPS.map((m) => m.stageId)).toEqual(Object.keys(PICTURES));
   });
   for (const raw of STAGE_MAPS) {
@@ -86,19 +127,19 @@ describe("후보 맵 5종 (10.2)", () => {
       const map = compileStageMap(raw);
       const e = EXPECT[raw.stageId];
       it("검증 통과, 경로 칸·설치 가능 칸·총길이가 표와 같다", () => {
-        expect(map.pathCells.length).toBe(e.path);
+        expect(map.pathCellsUnion.length).toBe(e.path);
         expect(buildableCellCount(map)).toBe(e.buildable);
         expect(map.pathLengthMt).toBe(e.lengthMt);
       });
       it("그림과 칸 단위로 일치(경로/출발/기지)", () => {
         const pic = PICTURES[raw.stageId];
-        const start = map.pathCells[0];
+        const starts = map.routes.map((r) => r.pathCells[0]);
         const base = map.pathCells[map.pathCells.length - 1];
         for (let row = 0; row < 10; row++) {
           let line = "";
           for (let col = 0; col < 18; col++) {
-            const onPath = map.pathCells.some((c) => c.col === col && c.row === row);
-            if (col === start.col && row === start.row) line += "S";
+            const onPath = map.pathCellsUnion.some((c) => c.col === col && c.row === row);
+            if (starts.some((st) => st.col === col && st.row === row)) line += "S";
             else if (col === base.col && row === base.row) line += "B";
             else line += onPath ? "#" : ".";
           }
@@ -312,13 +353,22 @@ describe("progressToPosition (맵: (0,2)→(5,2)→(5,6), 총길이 9000)", () =
     // Stage 3 첫 위쪽 구간: (0,8)→(2,8) 2000, 이후 (2,8)→(2,1) 위로
     expect(progressToPosition(compileStageMap(STAGE_MAPS[2]), 2500)).toEqual({ x: 2500, y: 8000 });
   });
-  it("실제 맵 5종: 0 → 출발, 총길이 → 기지", () => {
-    const starts = [w(0, 2), w(0, 1), w(0, 8), w(3, 0), w(0, 1)];
-    const bases = [w(17, 8), w(17, 8), w(17, 6), w(17, 3), w(12, 4)];
+  it("실제 맵 8종: 0 → 출발, 총길이 → 기지(경로 0)", () => {
+    const starts = [w(0, 2), w(0, 1), w(0, 8), w(3, 0), w(0, 1), w(0, 8), w(1, 0), w(0, 5)];
+    const bases = [w(17, 8), w(17, 8), w(17, 6), w(17, 3), w(12, 4), w(17, 8), w(13, 7), w(15, 5)];
     STAGE_MAPS.forEach((raw, i) => {
       const m = compileStageMap(raw);
       expect(progressToPosition(m, 0)).toEqual({ x: starts[i].col * 1000 + 500, y: starts[i].row * 1000 + 500 });
       expect(progressToPosition(m, m.pathLengthMt)).toEqual({ x: bases[i].col * 1000 + 500, y: bases[i].row * 1000 + 500 });
     });
+  });
+  it("경로 1: Stage 7 의 두 번째 출발점 (1,9), 길이 36000, 기지 (13,7)", () => {
+    const m = compileStageMap(STAGE_MAPS[6]);
+    expect(m.routes).toHaveLength(2);
+    expect(m.routes[1].pathLengthMt).toBe(36000);
+    expect(progressToPosition(m, 0, 1)).toEqual({ x: 1500, y: 9500 });
+    expect(progressToPosition(m, 36000, 1)).toEqual({ x: 13500, y: 7500 });
+    expect(progressToPosition(m, 3000, 1)).toEqual({ x: 1500, y: 6500 });
+    expect(() => progressToPosition(m, 0, 2)).toThrow(RangeError);
   });
 });

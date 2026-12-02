@@ -40,9 +40,10 @@ const STAGE3_WAVES: WaveDef[] = [
 ];
 
 // Stage 4·5(STAGE-45)는 개발용으로 Stage 3·2 웨이브를 그대로 쓴다(임시 수치, 승인값은 gameContent).
-const WAVES = [STAGE1_WAVES, STAGE2_WAVES, STAGE3_WAVES, STAGE3_WAVES, STAGE2_WAVES];
-const BASE_HP = [20, 25, 30, 30, 35];
-const INITIAL_GOLD = [300, 350, 400, 400, 450];
+// Stage 6~8(STAGE-68)도 개발용으로 앞 스테이지 웨이브를 재사용한다(임시 수치).
+const WAVES = [STAGE1_WAVES, STAGE2_WAVES, STAGE3_WAVES, STAGE3_WAVES, STAGE2_WAVES, STAGE3_WAVES, STAGE2_WAVES, STAGE3_WAVES];
+const BASE_HP = [20, 25, 30, 30, 35, 30, 30, 30];
+const INITIAL_GOLD = [300, 350, 400, 400, 450, 450, 450, 450];
 
 /** 사거리 순서(ballista > archer > mage > frost, 레벨마다)·가격 증가·시간 50ms 배수·속도 20 배수를 모두 지킨다. */
 export const DEV_PLACEHOLDER: ContentBundle = {

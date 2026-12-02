@@ -83,13 +83,23 @@ describe("시나리오별 구체 단언", () => {
   const by = (id: string): GameScenario => GAME_SCENARIOS.find((s) => s.id === id)!;
   const count = (events: Ev[], type: string): number => events.filter((e) => e.type === type).length;
 
-  it("G1~G3·G6·G7: 5웨이브 모두 완료하고 승리, 기지 HP가 남는다", () => {
-    for (const id of ["G1", "G2", "G3", "G6", "G7"]) {
+  it("G1~G3·G6~G10: 5웨이브 모두 완료하고 승리, 기지 HP가 남는다", () => {
+    for (const id of ["G1", "G2", "G3", "G6", "G7", "G8", "G9", "G10"]) {
       const v = verify(by(id));
       const ev = eventsOf(v);
       expect(count(ev, "waveCleared"), id).toBe(5);
       expect(ev.at(-1), id).toMatchObject({ type: "resultReached", outcome: "victory" });
       expect(loadGolden(id).finalBaseHp, id).toBeGreaterThan(0);
+    }
+  });
+
+  it("G8~G10: 갈림길 맵에서 적이 두 경로(routeIndex 0·1)로 나뉘어 들어오고, 각 경로의 적 수가 0 보다 크다", () => {
+    for (const id of ["G8", "G9", "G10"]) {
+      const spawned = eventsOf(verify(by(id))).filter((e) => e.type === "enemySpawned");
+      const per = [0, 1].map((r) => spawned.filter((e) => e.routeIndex === r).length);
+      expect(per[0], `${id} route 0`).toBeGreaterThan(0);
+      expect(per[1], `${id} route 1`).toBeGreaterThan(0);
+      expect(per[0] + per[1], id).toBe(spawned.length);
     }
   });
 

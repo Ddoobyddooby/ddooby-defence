@@ -28,12 +28,12 @@ function expectRange(path: string, min: number, max: number, where: "global" | n
 }
 
 describe("정상 묶음", () => {
-  it("검증 통과: 전역·5 스테이지 오류 0", () => {
+  it("검증 통과: 전역·8 스테이지 오류 0", () => {
     const v = validateContent(validBundle());
     expect(v.globalErrors).toEqual([]);
-    expect(v.stages.map((s) => s.errors)).toEqual([[], [], [], [], []]);
-    expect(v.stages.map((s) => s.stageId)).toEqual(["stage-1-meadow-outpost", "stage-2-snowfall-pass", "stage-3-dusk-ruins", "stage-4-frozen-ridge", "stage-5-fallen-citadel"]);
-    for (let i = 0; i < 5; i++) expect(isStagePlayable(v, i)).toBe(true);
+    expect(v.stages.map((s) => s.errors)).toEqual([[], [], [], [], [], [], [], []]);
+    expect(v.stages.map((s) => s.stageId)).toEqual(["stage-1-meadow-outpost", "stage-2-snowfall-pass", "stage-3-dusk-ruins", "stage-4-frozen-ridge", "stage-5-fallen-citadel", "stage-6-sand-oasis", "stage-7-ember-road", "stage-8-whisper-wood"]);
+    for (let i = 0; i < 8; i++) expect(isStagePlayable(v, i)).toBe(true);
   });
   it("진입 재검증 통과, 결과는 깊게 동결되고 원본과 분리된다", () => {
     const input = validBundle();
@@ -260,7 +260,7 @@ describe("F1 map 엄격 필드", () => {
       const v = validateContent(b);
       expect(v.globalErrors).toEqual([]);
       expect(paths(v.stages[1].errors)).toEqual([expected]);
-      expect([0, 1, 2, 3, 4].map((i) => isStagePlayable(v, i))).toEqual([true, false, true, true, true]);
+      expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => isStagePlayable(v, i))).toEqual([true, false, true, true, true, true, true, true]);
       expect(validateStageForEntry(b, "stage-2-snowfall-pass").ok).toBe(false);
     }
     const reserved = withValue("stages[1].map.reservedCells", [{ col: 0, row: 0, extra: 1 }]);
@@ -393,9 +393,9 @@ describe("C1 스테이지 자리 격리", () => {
       const b = make();
       const v = validateContent(b);
       expect(v.globalErrors).toEqual([]);
-      expect(v.stages.map((s) => s.stageId)).toEqual(["stage-1-meadow-outpost", null, "stage-3-dusk-ruins", "stage-4-frozen-ridge", "stage-5-fallen-citadel"]);
+      expect(v.stages.map((s) => s.stageId)).toEqual(["stage-1-meadow-outpost", null, "stage-3-dusk-ruins", "stage-4-frozen-ridge", "stage-5-fallen-citadel", "stage-6-sand-oasis", "stage-7-ember-road", "stage-8-whisper-wood"]);
       expect(paths(v.stages[1].errors)).toEqual(["stages[1]"]);
-      expect([0, 1, 2, 3, 4].map((i) => isStagePlayable(v, i))).toEqual([true, false, true, true, true]);
+      expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => isStagePlayable(v, i))).toEqual([true, false, true, true, true, true, true, true]);
       expect(validateStageForEntry(b, "stage-1-meadow-outpost").ok).toBe(true);
       expect(validateStageForEntry(b, "stage-3-dusk-ruins").ok).toBe(true);
       expect(validateStageForEntry(b, "stage-2-snowfall-pass").ok).toBe(false);
@@ -504,7 +504,7 @@ describe("11.4 오류 수집·격리", () => {
     const b = withValue("stages[1].waves[2].clearReward", 0);
     const v = validateContent(b);
     expect(v.globalErrors).toEqual([]);
-    expect([0, 1, 2, 3, 4].map((i) => isStagePlayable(v, i))).toEqual([true, false, true, true, true]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => isStagePlayable(v, i))).toEqual([true, false, true, true, true, true, true, true]);
     expect(validateStageForEntry(b, "stage-1-meadow-outpost").ok).toBe(true);
     expect(validateStageForEntry(b, "stage-3-dusk-ruins").ok).toBe(true);
     const r = validateStageForEntry(b, "stage-2-snowfall-pass");

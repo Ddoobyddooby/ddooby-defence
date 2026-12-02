@@ -132,7 +132,7 @@ describe("F4 생성 경로는 createAttempt 하나", () => {
     core.submit("startWave", {});
     core.step();
     expect(core.snapshot().enemies).toEqual([
-      { id: 1, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 5000, pathProgress: 5000, baseDamage: 1, killReward: 5, slows: [], burnReadyTick: 0 },
+      { id: 1, enemyType: "normal", trait: null, hp: 100, maxHp: 100, speedPerTick: 5000, pathProgress: 5000, routeIndex: 0, baseDamage: 1, killReward: 5, slows: [], burnReadyTick: 0 },
     ]);
   });
 });

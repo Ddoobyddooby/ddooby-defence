@@ -26,7 +26,7 @@ export function StageSelect({ session, cards, notice, creditsOpen = false }: { s
         </div>
       </header>
       <p className="mb-2 text-sm text-neutral-400">{STR.pickStage}</p>
-      <div className="grid flex-1 grid-cols-5 content-start gap-2" data-testid="stage-cards">
+      <div className="grid flex-1 grid-cols-4 content-start gap-2" data-testid="stage-cards">
         {cards.map((card) => {
           const enterable = card.state === "available" || card.state === "cleared";
           return (

@@ -14,6 +14,7 @@ export interface SnapEnemy {
   readonly hp: number;
   readonly maxHp: number;
   readonly pathProgress: number;
+  readonly routeIndex: number;
   readonly slows: readonly SnapSlow[];
 }
 export interface SnapTower {

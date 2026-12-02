@@ -498,7 +498,7 @@ function parseMapCells(v: unknown, path: string, errs: Errs): { col: number; row
 /** 맵: 필드·좌표 구조 오류를 모두 모은 뒤, 그것이 없을 때만 10절 기하 검증(compileStageMap)을 수행한다. */
 function parseMap(v: unknown, path: string, stageId: string | undefined, errs: Errs): StageDef["map"] | undefined {
   const errCountBefore = errs.length; // 이 맵에서 난 오류만 센다(다른 스테이지 필드 오류는 기하 검증을 막지 않는다)
-  const rec = readRec(v, path, errs, ["stageId", "waypoints", "reservedCells"]);
+  const rec = readRec(v, path, errs, ["stageId", "waypoints", "reservedCells", "extraRoutes"]);
   if (rec === undefined) return undefined;
   const mapId = readNonEmptyString(rec, "stageId", path, errs);
   if (mapId !== undefined && stageId !== undefined && mapId !== stageId) {
@@ -508,10 +508,28 @@ function parseMap(v: unknown, path: string, stageId: string | undefined, errs: E
   const waypoints = wf === undefined ? undefined : parseMapCells(wf.v, `${path}.waypoints`, errs);
   const rf = getField(rec, "reservedCells", path, errs);
   const reservedCells = rf === undefined ? undefined : parseMapCells(rf.v, `${path}.reservedCells`, errs);
-  if (errs.length !== errCountBefore || mapId === undefined || waypoints === undefined || reservedCells === undefined) return undefined;
+  // 추가 경로(MAP-02, 선택): 없으면 필드 자체가 없다. 있으면 경로마다 칸 배열.
+  let extraRoutes: { col: number; row: number }[][] | undefined = [];
+  if (has(rec, "extraRoutes")) {
+    const items = readItems(rec.extraRoutes, `${path}.extraRoutes`, errs);
+    if (items === undefined) extraRoutes = undefined;
+    else {
+      const parsed = items.map((item, i) => {
+        if (item === HOLE) {
+          errs.push({ path: `${path}.extraRoutes[${i}]`, message: "배열 구멍(요소 없음)" });
+          return undefined;
+        }
+        return parseMapCells(item, `${path}.extraRoutes[${i}]`, errs);
+      });
+      extraRoutes = parsed.every((x) => x !== undefined) ? (parsed as { col: number; row: number }[][]) : undefined;
+    }
+  }
+  if (errs.length !== errCountBefore || mapId === undefined || waypoints === undefined || reservedCells === undefined || extraRoutes === undefined) return undefined;
   try {
-    const compiled = compileStageMap({ stageId: mapId, waypoints, reservedCells });
-    return { stageId: compiled.stageId, waypoints: compiled.waypoints, reservedCells: compiled.reservedCells };
+    const compiled = compileStageMap({ stageId: mapId, waypoints, reservedCells, extraRoutes });
+    // 빈 extraRoutes 는 정규화에서 생략한다(Stage 1~5 의 contentHash 불변, SIM-CONTRACT 10.3).
+    const base = { stageId: compiled.stageId, waypoints: compiled.waypoints, reservedCells: compiled.reservedCells };
+    return compiled.routes.length > 1 ? { ...base, extraRoutes: compiled.routes.slice(1).map((r) => r.waypoints) } : base;
   } catch (err) {
     if (!(err instanceof MapValidationError)) throw err;
     errs.push({ path: err.field === "map" ? path : `${path}.${err.field}`, message: err.message });

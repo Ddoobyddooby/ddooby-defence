@@ -10,8 +10,8 @@ const maps = STAGE_MAPS.map((m) => compileStageMap(m));
 const decorOf = (i: number) => computeDecor(maps[i], themeOf(i));
 
 describe("computeDecor", () => {
-  it("스테이지 5개 전부 검증 대상(맵 5개)", () => {
-    expect(maps).toHaveLength(5);
+  it("스테이지 8개 전부 검증 대상(맵 8개)", () => {
+    expect(maps).toHaveLength(8);
   });
 
   it("같은 맵이면 항상 같은 결과(결정적, 두 번·다시 컴파일해도)", () => {
@@ -23,12 +23,12 @@ describe("computeDecor", () => {
 
   it("길·생성·기지·예약 칸에는 놓지 않고, 격자 안, 종류 1~5", () => {
     for (const m of maps) {
-      const first = m.pathCells[0];
+      const firsts = m.routes.map((r) => r.pathCells[0]); // 경로마다 출발 칸
       const last = m.pathCells[m.pathCells.length - 1];
       for (const d of computeDecor(m, themeOf(maps.indexOf(m)))) {
         expect(m.blocked.has(cellIndex(d))).toBe(false);
         expect(d.col >= 0 && d.col < 18 && d.row >= 0 && d.row < 10).toBe(true);
-        expect([d.col, d.row]).not.toEqual([first.col, first.row]);
+        for (const first of firsts) expect([d.col, d.row]).not.toEqual([first.col, first.row]);
         expect([d.col, d.row]).not.toEqual([last.col, last.row]);
         expect(d.variant >= 1 && d.variant <= DECOR_KINDS).toBe(true);
       }
@@ -58,7 +58,7 @@ describe("computeDecor", () => {
     const meadow = decorOf(0);
     expect(new Set(maps.flatMap((m, i) => computeDecor(m, themeOf(i)).map((d) => d.variant))).size).toBe(8);
     const count = (vs: number[]) => meadow.filter((d) => vs.includes(d.variant)).length;
-    expect(DECOR_WEIGHTS).toHaveLength(3);
+    expect(DECOR_WEIGHTS).toHaveLength(6);
     expect(count([1, 3, 6, 7, 8]) / 5).toBeGreaterThan((count([4, 5]) / 2) * 1.5);
   });
 

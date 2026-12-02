@@ -11,11 +11,22 @@ export interface ScoredCell {
   readonly score: number;
 }
 
-/** 경로를 100mt 간격으로 표본화한 점(0 과 끝 포함). */
+/** 경로를 100mt 간격으로 표본화한 점(0 과 끝 포함). 경로가 여럿이면 경로 번호 순으로 이어 붙인다(공통 구간은 경로 수만큼 센다, STAGE-68). */
 export function pathSamples(map: CompiledStageMap): PointMt[] {
   const out: PointMt[] = [];
-  for (let p = 0; p <= map.pathLengthMt; p += PATH_SAMPLE_MT) out.push(progressToPosition(map, p));
+  map.routes.forEach((route, r) => {
+    for (let p = 0; p <= route.pathLengthMt; p += PATH_SAMPLE_MT) out.push(progressToPosition(map, p, r));
+  });
   return out;
+}
+
+/** 경로별 표본(경로 번호 순, 각 경로를 따로 100mt 간격으로). 갈림길 맵에서 경로마다 얼마나 덮는지 셀 때 쓴다(STAGE-68). */
+export function routeSamples(map: CompiledStageMap): PointMt[][] {
+  return map.routes.map((route, r) => {
+    const out: PointMt[] = [];
+    for (let p = 0; p <= route.pathLengthMt; p += PATH_SAMPLE_MT) out.push(progressToPosition(map, p, r));
+    return out;
+  });
 }
 
 /** 칸 중심에서 rangeMt 이내(경계 포함)인 표본 수. */
