@@ -34,6 +34,10 @@ export interface BotView {
   readonly stage: StageContent;
   /** 타워 종류별 점수순 설치 후보(점유는 포함되어 있으니 봇이 거른다). */
   readonly ranked: Readonly<Record<TowerType, readonly ScoredCell[]>>;
+  /** 경로 수(1 이면 갈림길 없음). */
+  readonly routeCount: number;
+  /** 칸 (col,row) 에 타워 종류 type 의 Lv1 사거리로 설치했을 때 경로별로 덮는 표본 수(경로 번호 순). */
+  readonly routeCover: (type: TowerType, col: number, row: number) => readonly number[];
 }
 
 export type BotCommand = { readonly kind: "build"; readonly payload: { towerType: TowerType; tile: { col: number; row: number } } } | { readonly kind: "upgrade"; readonly payload: { towerId: number } } | { readonly kind: "startWave"; readonly payload: Record<string, never> };
@@ -49,6 +53,31 @@ const upgradeCostOf = (v: BotView, type: TowerType, level: number): number => v.
 
 function freeCells(v: BotView, type: TowerType, taken: ReadonlySet<number>): ScoredCell[] {
   return v.ranked[type].filter((c) => !taken.has(c.row * 100 + c.col));
+}
+
+/**
+ * 설치할 칸 고르기. 경로가 하나면 가장 점수 높은 빈 칸(기존 규칙 그대로).
+ * 경로가 여럿이면(STAGE-68, BALANCE 8.2) 자리 점수는 경로별 커버 표본의 합(공통 구간은 경로마다 세므로 합류·기지 쪽이 높다)이고,
+ * 거기에 한 가지 규칙을 더한다: 지금까지 설치한 타워가 **한 번도 덮지 못한 경로**가 있으면(경로 번호 작은 쪽부터) 그 경로를 가장 많이 덮는 빈 칸
+ * (동률은 전체 점수 높은 순 → row → col)에 설치한다. 어느 입구도 방치하지 않게 하면서 나머지는 기존 점수 순을 따른다.
+ */
+function pickCell(v: BotView, type: TowerType, taken: ReadonlySet<number>, placed: readonly { type: TowerType; col: number; row: number }[]): ScoredCell | undefined {
+  const free = freeCells(v, type, taken);
+  if (v.routeCount <= 1) return free[0];
+  const covered = new Array<number>(v.routeCount).fill(0);
+  for (const t of placed) v.routeCover(t.type, t.col, t.row).forEach((n, r) => (covered[r] += n));
+  const uncovered = covered.findIndex((n) => n === 0);
+  if (uncovered < 0) return free[0];
+  let best: ScoredCell | undefined;
+  let bestCover = 0;
+  for (const c of free) {
+    const cover = v.routeCover(type, c.col, c.row)[uncovered];
+    if (cover > bestCover) {
+      best = c;
+      bestCover = cover; // free 는 전체 점수 → row → col 순이므로 같은 cover 에서는 먼저 나온 칸이 남는다
+    }
+  }
+  return best ?? free[0];
 }
 
 /** 가장 낮은 레벨(동률은 먼저 지은 순 = towerId 작은 순)의 강화 가능 타워. */
@@ -70,13 +99,15 @@ function balancedAct(v: BotView, types: readonly TowerType[]): BotCommand[] {
   const taken = new Set(v.towers.map((t) => t.row * 100 + t.col));
   let gold = v.gold;
   let count = v.towers.length;
+  const placed: { type: TowerType; col: number; row: number }[] = v.towers.map((t) => ({ type: t.type, col: t.col, row: t.row }));
   while (count < BOT_PARAMS.towerCap) {
     const type = types[count % types.length];
     const cost = buildCostOf(v, type);
     if (gold < cost) break;
-    const cell = freeCells(v, type, taken)[0];
+    const cell = pickCell(v, type, taken, placed);
     if (cell === undefined) break;
     cmds.push({ kind: "build", payload: { towerType: type, tile: { col: cell.col, row: cell.row } } });
+    placed.push({ type, col: cell.col, row: cell.row });
     taken.add(cell.row * 100 + cell.col);
     gold -= cost;
     count += 1;

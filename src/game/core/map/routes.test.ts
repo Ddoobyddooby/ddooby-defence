@@ -122,14 +122,15 @@ describe("콘텐츠 검증·해시 (STAGE-68)", () => {
     expect(e6.ok).toBe(true);
     if (e6.ok) expect(e6.content.stage.map.extraRoutes).toHaveLength(1);
   });
-  it("Stage 1~5 정규화에는 extraRoutes 키가 없고 contentHash 가 이전 골든(G1)의 값과 같다", () => {
+  it("Stage 1~5 정규화에는 extraRoutes 키가 없고 contentHash 가 이전 main 의 값과 같다", () => {
     const e1 = validateStageForEntry(GAME_CONTENT, "stage-1-meadow-outpost");
     expect(e1.ok).toBe(true);
     if (!e1.ok) return;
     expect(Object.keys(e1.content.stage.map).sort()).toEqual(["reservedCells", "stageId", "waypoints"]);
     const golden = JSON.parse(readFileSync(new URL("../../balance/regression/golden/G1.json", import.meta.url), "utf8")) as { input: { contentHash: string } };
     expect(createAttempt(GAME_CONTENT, "stage-1-meadow-outpost", 1).contentHash).toBe(golden.input.contentHash);
-    expect(golden.input.contentHash).toBe("2f60836e3aa2f6d6"); // 이 작업(attempt-v4) 이전 main 의 값
+    // contentHash 에는 contentVersion 이 들어간다. bal-03-v1 로 되돌려 해시하면 STAGE-68 이전 main(f90859b) G1 골든의 값과 같다(경로 기능이 Stage 1 해시를 바꾸지 않음).
+    expect(createAttempt({ ...GAME_CONTENT, contentVersion: "bal-03-v1" }, "stage-1-meadow-outpost", 1).contentHash).toBe("588972295db14080");
   });
   it("extraRoutes 를 비워 넣어도(빈 배열) 정규화 결과와 해시는 같다", () => {
     const clone = structuredClone(GAME_CONTENT) as unknown as { stages: { map: Record<string, unknown> }[] };

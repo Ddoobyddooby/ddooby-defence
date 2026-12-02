@@ -27,7 +27,7 @@ import type {
   SlowView,
 } from "./types";
 
-export const ATTEMPT_CODE_VERSION = "attempt-v4";
+export const ATTEMPT_CODE_VERSION = "attempt-v5";
 
 /** 생성 경로를 createAttempt 하나로 강제하는 모듈 비공개 토큰. */
 const CREATE_TOKEN: unique symbol = Symbol("AttemptCore.create");

@@ -20,6 +20,15 @@ export function pathSamples(map: CompiledStageMap): PointMt[] {
   return out;
 }
 
+/** 경로별 표본(경로 번호 순, 각 경로를 따로 100mt 간격으로). 갈림길 맵에서 경로마다 얼마나 덮는지 셀 때 쓴다(STAGE-68). */
+export function routeSamples(map: CompiledStageMap): PointMt[][] {
+  return map.routes.map((route, r) => {
+    const out: PointMt[] = [];
+    for (let p = 0; p <= route.pathLengthMt; p += PATH_SAMPLE_MT) out.push(progressToPosition(map, p, r));
+    return out;
+  });
+}
+
 /** 칸 중심에서 rangeMt 이내(경계 포함)인 표본 수. */
 export function scoreCell(samples: readonly PointMt[], col: number, row: number, rangeMt: number): number {
   const cx = col * CELL_MT + CELL_MT / 2;
