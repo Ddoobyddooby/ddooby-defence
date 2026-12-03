@@ -547,8 +547,8 @@ describe("11.4 오류 수집·격리", () => {
   });
   it("맵 오류는 map 필드 경로로 옮겨 담긴다", () => {
     expectStageError(withValue("stages[0].map.waypoints[1]", { col: 3, row: 5 }), 0, "stages[0].map.waypoints[1]");
-    expectStageError(withValue("stages[2].map.waypoints[0].col", 5), 2, "stages[2].map.waypoints[0]");
-    expectStageError(withValue("stages[2].map.waypoints", [{ col: 0, row: 8 }]), 2, "stages[2].map.waypoints");
+    expectStageError(withValue("stages[0].map.waypoints[0].col", 5), 0, "stages[0].map.waypoints[0]"); // 출발점이 가장자리가 아님
+    expectStageError(withValue("stages[2].map.waypoints", [{ col: 0, row: 7 }]), 2, "stages[2].map.waypoints");
     expectStageError(withValue("stages[1].map", null), 1, "stages[1].map");
     expectStageError(withValue("stages[1].map.reservedCells", [{ col: 0, row: 1 }]), 1, "stages[1].map.reservedCells[0]");
   });

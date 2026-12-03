@@ -113,12 +113,12 @@ describe("시나리오별 구체 단언", () => {
   it("G5: 전투 중 판매는 wrongPhase 로 한 번 거부되고, 준비 중 판매·전투 중 강화·설치·타깃 변경이 적용된다", () => {
     const v = verify(by("G5"));
     const ev = eventsOf(v);
-    expect(ev.filter((e) => e.type === "commandRejected")).toMatchObject([{ reason: "wrongPhase", kind: "sell", tick: 950 }]);
-    expect(ev.filter((e) => e.type === "towerSold").map((e) => e.tick)).toEqual([1460, 3700]);
+    expect(ev.filter((e) => e.type === "commandRejected")).toMatchObject([{ reason: "wrongPhase", kind: "sell", tick: 1250 }]);
+    expect(ev.filter((e) => e.type === "towerSold").map((e) => e.tick)).toEqual([1750, 3950]);
     expect(count(ev, "targetingChanged")).toBe(5);
-    // 틱 4200 강화·4300 설치는 웨이브 5 전투(3788~) 중에 적용된다
-    expect(ev.filter((e) => e.type === "towerUpgraded").map((e) => e.tick)).toEqual([1490, 3400, 3500, 4200]);
-    expect(ev.filter((e) => e.type === "towerBuilt" && (e.tick as number) >= 3788).map((e) => e.tick)).toEqual([4300]);
+    // 틱 4300 강화·4400 설치는 웨이브 5 전투(4224~) 중에 적용된다
+    expect(ev.filter((e) => e.type === "towerUpgraded").map((e) => e.tick)).toEqual([1790, 3600, 3960, 4300]);
+    expect(ev.filter((e) => e.type === "towerBuilt" && (e.tick as number) >= 4224).map((e) => e.tick)).toEqual([4400]);
     expect(ev.at(-1)).toMatchObject({ type: "resultReached", outcome: "victory" });
   });
 });

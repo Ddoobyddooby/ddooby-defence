@@ -54,7 +54,7 @@ Phaser 입력(맵 클릭) ──논리 좌표/명령──▶ 순수 TypeScript 
 
 ### 3.1 콘텐츠 데이터
 
-- `StageMap`: stageId, 논리 열 18·행 10, 1개 spawn/base, 경로 waypoint, 통과 영역에 따른 reservedCells. 실제 좌표·경로 폭 TBD.
+- `StageMap`: stageId, 논리 열 14·행 8(2026-12-04 GRID-01: 18×10 에서 변경), spawn/base, 경로 waypoint, 통과 영역에 따른 reservedCells. 실제 좌표·경로 폭 TBD.
 - `TowerType`: archer / ballista / mage / frost; Lv1 기본 스탯 + Lv2~4 증분. 발리스타 사거리 > 궁수 > 마법 > 서리.
 - `TowerEconomy`: towerType별 설치 비용 + Lv2·3·4 강화 가격. 같은 타워는 순증가.
 - `EnemyType`: normal / fast / heavy / swarm, 공통 기본 HP·이동속도·기지 피해.
@@ -127,7 +127,7 @@ Phaser 입력(맵 클릭) ──논리 좌표/명령──▶ 순수 TypeScript 
 
 ## 6. UI·시각적 경계
 
-- 맵: 정사각 논리 타일 18×10, 비율 고정 및 화면 크기에 맞춰 축척. 오른쪽 HUD는 맵과 분리.
+- 맵: 정사각 논리 타일 14×8(2026-12-04 GRID-01: 18×10 에서 변경), 비율 고정 및 화면 크기에 맞춰 축척. 오른쪽 HUD는 맵과 분리.
 - 입력: Phaser의 맵 화면 좌표를 실제 맵 콘텐츠 경계에서만 논리 격자로 역매핑하고 검증된 명령을 코어에 전달; Next.js HUD·레터박스·맵 바깥 클릭으로 설치 명령을 생성하지 않는다. 격자 경계 클릭 귀속은 TBD.
 - HUD: gold/baseHP/stage/wave/phase 상시; 타워 4종 선택, 준비 타이머·조기 시작, 전투 spawn progress·alive count, 타워 상세/강화/판매/타깃.
 - 게임 결과: 승패·도달 wave·HP·재시도·선택·다음 Stage 조건부 표시. 잠금/해금/완료/콘텐츠 오류 카드 및 저장 상태.

@@ -1,6 +1,6 @@
 // ART-03 — 길 타일 자동 배치(순수 함수). 맵의 경로 칸마다 어떤 그림을 어느 방향으로 깔지 계산한다. 난수 없음(결정적).
 // 규격 기준 방향(docs/ART-SPEC.md 3.1): straight = 왼쪽→오른쪽(가로), corner = 왼쪽에서 들어와 아래로 나감. 회전은 시계 방향.
-import type { Cell } from "../core/grid";
+import { GRID_COLS, type Cell } from "../core/grid";
 import type { CompiledStageMap } from "../core/map/stageMap";
 
 export type PathTileBase = "straight" | "corner" | "tee";
@@ -58,7 +58,7 @@ const rotOfDir = (d: Dir): Rotation => (d === "E" ? 0 : d === "S" ? 90 : d === "
 export function computePathTiles(map: CompiledStageMap): PathTile[] {
   const connOf = new Map<number, Set<Dir>>();
   const add = (a: Cell, b: Cell): void => {
-    const k = a.row * 18 + a.col;
+    const k = a.row * GRID_COLS + a.col;
     if (!connOf.has(k)) connOf.set(k, new Set());
     connOf.get(k)!.add(dirTo(a, b));
   };
@@ -70,13 +70,13 @@ export function computePathTiles(map: CompiledStageMap): PathTile[] {
   }
   const spawnOut = new Map<number, Dir>(); // 출발 칸 → 길이 나가는 방향(경로 번호가 작은 경로 우선)
   for (const r of map.routes) {
-    const k = r.pathCells[0].row * 18 + r.pathCells[0].col;
+    const k = r.pathCells[0].row * GRID_COLS + r.pathCells[0].col;
     if (!spawnOut.has(k)) spawnOut.set(k, dirTo(r.pathCells[0], r.pathCells[1]));
   }
   const gate = map.pathCells[map.pathCells.length - 1];
-  const gateKeyIdx = gate.row * 18 + gate.col;
+  const gateKeyIdx = gate.row * GRID_COLS + gate.col;
   return map.pathCellsUnion.map((c) => {
-    const k = c.row * 18 + c.col;
+    const k = c.row * GRID_COLS + c.col;
     const set = connOf.get(k) ?? new Set<Dir>();
     const conn = ORDER.filter((d) => set.has(d));
     let base: PathTileBase;

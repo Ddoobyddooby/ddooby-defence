@@ -544,7 +544,7 @@ describe("전투 포함 리플레이 (7.3·7.4)", () => {
     const base = run(commands());
     expect(firstMismatch(base, run(commands(2)))?.tick).toBe(10);
   });
-  it("ATTEMPT_CODE_VERSION 은 attempt-v5", () => {
-    expect(ATTEMPT_CODE_VERSION).toBe("attempt-v5");
+  it("ATTEMPT_CODE_VERSION 은 attempt-v6", () => {
+    expect(ATTEMPT_CODE_VERSION).toBe("attempt-v6");
   });
 });

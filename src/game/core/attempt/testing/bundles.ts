@@ -2,8 +2,8 @@
 import { seg, validBundle, withValue, withValues } from "../../content/testing/fixtures";
 import { WAVE_ROLES } from "../../content/types";
 
-export const STAGE2_ID = "stage-2-snowfall-pass"; // 경로 37칸 → pathLengthMt 36000, initialGold 350, baseHp 25
-export const STAGE1_ID = "stage-1-meadow-outpost"; // 경로 50칸 → pathLengthMt 49000
+export const STAGE2_ID = "stage-2-snowfall-pass"; // TEST_ONLY 맵 경로 37칸 → pathLengthMt 36000, initialGold 350, baseHp 25
+export const STAGE1_ID = "stage-1-meadow-outpost"; // 실제 맵(GRID-01) 경로 38칸 → pathLengthMt 37000
 
 export interface WaveSpec {
   readonly prepMs: number;

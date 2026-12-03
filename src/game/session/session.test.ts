@@ -1,5 +1,5 @@
 // UI-01 — 세션: advance(50ms·최대 5틱)·일시정지/숨김/결과, 명령·거부 피드백, UI 상태 전이, 결과·재도전·진행 상태.
-// 기대값은 DEV_PLACEHOLDER 리터럴(Stage 1: 골드 300, archer 설치 100·환급 70, 길은 행 2)로 직접 계산한다.
+// 기대값은 DEV_PLACEHOLDER 리터럴(Stage 1: 골드 300, archer 설치 100·환급 70, GRID-01 이후 길은 행 1 에서 시작)로 직접 계산한다.
 import { describe, expect, it } from "vitest";
 import { DEV_PLACEHOLDER } from "../content/devBundle";
 import { menuView } from "./hudView";
@@ -208,9 +208,9 @@ describe("명령·거부 피드백 (UI-CONTRACT 5·7절)", () => {
     expect(s.getRenderFrame()?.curr.towers).toHaveLength(1);
     expect(battle(s).feedback).toBeNull();
   });
-  it("경로 칸(행 2) 설치 → '여기에는 설치할 수 없습니다', 골드·타워 불변", () => {
+  it("경로 칸(행 1) 설치 → '여기에는 설치할 수 없습니다', 골드·타워 불변", () => {
     const s = start();
-    s.build("archer", { col: 0, row: 2 });
+    s.build("archer", { col: 0, row: 1 });
     s.advance(50);
     expect(battle(s).feedback).toBe("여기에는 설치할 수 없습니다");
     expect(battle(s).hud.gold).toBe(300);
@@ -261,7 +261,7 @@ describe("명령·거부 피드백 (UI-CONTRACT 5·7절)", () => {
   });
   it("피드백은 2초(UI 시계) 뒤 사라진다 — 일시정지 중에도 시간은 흐른다", () => {
     const s = start();
-    s.build("archer", { col: 0, row: 2 });
+    s.build("archer", { col: 0, row: 1 });
     s.advance(50);
     expect(battle(s).feedback).not.toBeNull();
     s.pause();
@@ -321,7 +321,7 @@ describe("UI 상태 전이 (UI-CONTRACT 6절)", () => {
     s.advance(50);
     expect(s.getRenderFrame()?.curr.towers).toHaveLength(1);
     s.togglePlaceMode("archer");
-    s.tapCell({ col: 0, row: 2 }); // 경로 칸
+    s.tapCell({ col: 0, row: 1 }); // 경로 칸
     expect(battle(s).ui.placeType).toBeNull();
     s.advance(50);
     expect(battle(s).feedback).toBe("여기에는 설치할 수 없습니다");
@@ -1020,7 +1020,7 @@ describe("UI-02: 배속 1×·2×·5× (UI-CONTRACT 5절)", () => {
   it("피드백 2초는 실제 시간: 5× 에서도 1999ms 까지 보이고 2000ms 에 사라진다", () => {
     const s = started();
     s.setSpeed(5);
-    s.build("archer", { col: 0, row: 2 }); // 길 위 → 거부
+    s.build("archer", { col: 0, row: 1 }); // 길 위 → 거부
     s.advance(50);
     expect(battle(s).feedback).not.toBeNull();
     s.pause();

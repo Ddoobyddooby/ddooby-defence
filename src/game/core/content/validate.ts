@@ -1,4 +1,5 @@
 // DATA-01 — 콘텐츠 검증기 (SIM-CONTRACT 11.2~11.4). 오류는 필드 경로와 함께 전부 수집하고, 자동 보정·형변환은 하지 않는다.
+import { GRID_COLS, GRID_ROWS } from "../grid";
 import { compileStageMap, MapValidationError } from "../map/stageMap";
 import { contentHashOf } from "../sim/hash";
 import {
@@ -465,8 +466,8 @@ function parseWave(item: unknown, path: string, index: number, errs: Errs, use: 
     : undefined;
 }
 
-const GRID_COL: Range = { min: 0, max: 17 };
-const GRID_ROW: Range = { min: 0, max: 9 };
+const GRID_COL: Range = { min: 0, max: GRID_COLS - 1 };
+const GRID_ROW: Range = { min: 0, max: GRID_ROWS - 1 };
 
 /** 칸 배열을 필드별로 읽어 구조·좌표 오류를 모두 모은다. 하나라도 있으면 undefined. */
 function parseMapCells(v: unknown, path: string, errs: Errs): { col: number; row: number }[] | undefined {

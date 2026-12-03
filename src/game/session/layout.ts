@@ -32,7 +32,7 @@ export interface Layout {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 
-/** 맵 영역 크기 → 타일·레터박스. tile = floor(min(areaW/18, areaH/10)), 최소 18. */
+/** 맵 영역 크기 → 타일·레터박스. tile = floor(min(areaW/GRID_COLS, areaH/GRID_ROWS)), 최소 18. */
 export function computeMapRect(areaW: number, areaH: number): MapRect {
   const tile = Math.max(MIN_TILE, Math.floor(Math.min(areaW / GRID_COLS, areaH / GRID_ROWS)));
   const width = GRID_COLS * tile;
@@ -44,7 +44,7 @@ export function computeMapRect(areaW: number, areaH: number): MapRect {
 export function computeLayout(viewportW: number, viewportH: number): Layout {
   const w = Math.max(0, Math.floor(viewportW));
   const h = Math.max(0, Math.floor(viewportH));
-  // MOB-02(2026-11-26): HUD 를 줄여 18×10 격자는 유지하고 칸을 키운다(이전 × 0.24, 176~320).
+  // MOB-02(2026-11-26): HUD 를 줄여 14×8 격자는 유지하고 칸을 키운다(이전 × 0.24, 176~320).
   const hudW = clamp(Math.round(w * 0.17), 136, 240);
   const areaW = Math.max(0, w - hudW);
   const problem: ViewportProblem | null = h > w ? "portrait" : w < MIN_VIEWPORT_W || h < MIN_VIEWPORT_H ? "tooSmall" : null;

@@ -1,6 +1,7 @@
 // 그리기 함수 모음 (UI-CONTRACT 8절). 종류별로 분리해 두어 실제 스프라이트로 교체할 때 이 파일의 함수만 바꾸면 된다.
 // 모두 Graphics 의 최소 부분집합(GraphicsLike)만 쓴다. 게임 상태는 읽기만 한다.
 import type { EnemyType, TowerType, TraitType } from "../core/content/types";
+import { GRID_COLS, GRID_ROWS } from "../core/grid";
 import { CELL_MT, type CompiledStageMap } from "../core/map/stageMap";
 import { computePathTiles, groundVariant, pathSprites, type PathTileBase } from "./pathTiles";
 import { ENEMY_COLORS, ENEMY_RADIUS, TOWER_COLORS, TRAIT_COLORS, UI_COLORS, type StagePalette } from "./palette";
@@ -44,10 +45,10 @@ export function drawMap(g: GraphicsLike, areaW: number, areaH: number, geo: MapG
   g.fillStyle(palette.letterbox, 1);
   g.fillRect(0, 0, areaW, areaH);
   const { tile, originX, originY } = geo;
-  const tiles = new Map(computePathTiles(map).map((t) => [t.row * 18 + t.col, t]));
-  for (let row = 0; row < 10; row++) {
-    for (let col = 0; col < 18; col++) {
-      const pt = tiles.get(row * 18 + col);
+  const tiles = new Map(computePathTiles(map).map((t) => [t.row * GRID_COLS + t.col, t]));
+  for (let row = 0; row < GRID_ROWS; row++) {
+    for (let col = 0; col < GRID_COLS; col++) {
+      const pt = tiles.get(row * GRID_COLS + col);
       if (pt !== undefined) {
         if (pathSprites(pt, art.hasPath).length > 0) continue;
         g.fillStyle(palette.path, 1);
@@ -66,8 +67,8 @@ export function drawMap(g: GraphicsLike, areaW: number, areaH: number, geo: MapG
     const drawn = new Set<number>();
     for (const r of map.routes) {
       const first = r.pathCells[0];
-      if (drawn.has(first.row * 18 + first.col)) continue;
-      drawn.add(first.row * 18 + first.col);
+      if (drawn.has(first.row * GRID_COLS + first.col)) continue;
+      drawn.add(first.row * GRID_COLS + first.col);
       const sx = originX + (first.col + 0.5) * tile;
       const sy = originY + (first.row + 0.5) * tile;
       g.fillStyle(palette.start, 0.9);
@@ -91,8 +92,8 @@ export function drawGrid(g: GraphicsLike, geo: MapGeometry, palette: StagePalett
   g.clear();
   const { originX, originY, tile } = geo;
   g.lineStyle(1, palette.grid, palette.gridAlpha);
-  for (let c = 0; c <= 18; c++) g.lineBetween(originX + c * tile, originY, originX + c * tile, originY + 10 * tile);
-  for (let r = 0; r <= 10; r++) g.lineBetween(originX, originY + r * tile, originX + 18 * tile, originY + r * tile);
+  for (let c = 0; c <= GRID_COLS; c++) g.lineBetween(originX + c * tile, originY, originX + c * tile, originY + GRID_ROWS * tile);
+  for (let r = 0; r <= GRID_ROWS; r++) g.lineBetween(originX, originY + r * tile, originX + GRID_COLS * tile, originY + r * tile);
 }
 
 /** 타워: 칸 안 정사각형 + 종류 색 + 레벨 점 1~4. */
