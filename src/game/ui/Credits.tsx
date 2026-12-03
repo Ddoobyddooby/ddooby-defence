@@ -29,6 +29,9 @@ export function Credits({ session }: { session: GameSession }) {
             </dd>
           </div>
         </dl>
+        <p className="mt-2 text-center text-neutral-400" data-testid="credits-version">
+          {c.version} {process.env.NEXT_PUBLIC_APP_VERSION ?? ""}
+        </p>
         <div className="mt-2 text-center">
           <button type="button" className="min-h-10 min-w-24 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm font-semibold hover:bg-neutral-700" onClick={() => session.closeCredits()} data-testid="credits-close">
             {c.close}

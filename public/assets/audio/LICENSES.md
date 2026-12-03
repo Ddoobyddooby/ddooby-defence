@@ -1,6 +1,6 @@
 # 오디오 라이선스 (SND-01)
 
-모두 **CC0 1.0 (퍼블릭 도메인 헌정)**: 저작자 표시·비용 없이 상업 사용 가능. 제작: Kenney (www.kenney.nl) 및 아래 "타워 효과음" 표의 OpenGameArt 제작자.
+효과음은 모두 **CC0 1.0 (퍼블릭 도메인 헌정)**, 배경음은 CC BY 3.0(아래): 저작자 표시·비용 없이 상업 사용 가능. 제작: Kenney (www.kenney.nl) 및 아래 "타워 효과음" 표의 OpenGameArt 제작자.
 라이선스 원문: https://creativecommons.org/publicdomain/zero/1.0/ (각 팩의 License.txt 에도 같은 표기, 2026-11-27 확인).
 받은 곳: 각 팩의 공식 페이지(kenney.nl)에서 내려받아 .ogg 원본을 그대로 복사(재인코딩 없음).
 
