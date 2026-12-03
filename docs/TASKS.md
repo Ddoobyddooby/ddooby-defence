@@ -173,7 +173,7 @@
 
 - [x] **ART-02 — 앱 아이콘·스플래시** (2026-11-26 `main` 반영)
   - 담당: codex-design 시안 3안(A 초원 성문·B 자수정 마법탑·C 성채 방패), 사용자 선택 **C**(2026-11-26), 반영 claude-main. MOB-01 리뷰 F8 후속
-  - 결과: Android 런처 아이콘(적응형 전경+배경 `#162C37`, 기존 밀도별 PNG)·시작 화면 PNG 교체, Android 12+ 시작 화면 배경색. 기록 `.codex-out/ART-02-image.md`(원본은 저장소 밖 `../ddooby-defence-art02/`). debug APK 빌드·Galaxy A16 설치, 사용자 실기기 확인 후 반영 지시(2026-11-26)
+  - 결과: Android 런처 아이콘(적응형 전경+배경 `#162C37`, 기존 밀도별 PNG)·시작 화면 PNG 교체, Android 12+ 시작 화면 배경색. 기록 `.codex-out/ART-02-image.md`(원본은 저장소 밖 `../ddooby-defence-archive/art02-icon/`). debug APK 빌드·Galaxy A16 설치, 사용자 실기기 확인 후 반영 지시(2026-11-26)
   - 남은 것: `ic_launcher_round`는 원형 마스크 없이 같은 이미지(적응형 아이콘 미지원 기기용), 스토어용 512px 아이콘·그래픽은 배포 때
 
 - [x] **UI-02 — 배속·정수 초 카운트다운·HUD 위 여백** (2026-11-26 `main` 반영)
@@ -210,7 +210,7 @@
   - 진행: 규격 v0.1, codex-design 1차 시안 요청(worktree `../ddooby-defence-art-03`, 브랜치 `feat/art-03`)
   - 코드 기반(2026-11-27 `main` 반영, 구현 claude-1, 리뷰 claude-main): 길 타일 자동 배치 `pathTiles.ts`(직선·모퉁이·회전, 바닥 변형 정수 해시), 52장 목록·요소별 도형 대체·재요청 없음 `assets.ts`/`sprites.ts`, 렌더 교체(타워·적 뒤집기·흔들림·반동·발사체 회전·효과), 움직임 시계 배속 연동 `animClock.ts`, DPR 해상도(상한 3) `dpr.ts`, HUD 타워 아이콘. 그림 파일 없으면 기존 도형 그대로. lint/typecheck/test(738)/build exit 0(claude-main 재실행). 리뷰 **지적 있음 낮음 2**(F1 바닥 변형 사선 무늬, F2 움직임 시계가 배속 무시) → 수정 → 통과
   - 시안: 1차 A안(ART-01 손그림 화풍) 실제 게임 화면 확인 → 사용자 "너무 올드, 같은 종류로 더 귀엽게"(2026-11-27) → 2차 B안(치비·밝은 색) 요청. A안 미사용
-  - **화풍 확정: D안**(2D 온라인 RPG풍 귀여운 그림체, 특정 게임 IP 복제 금지, ART-SPEC 1.1). 완성본 47장 + fx-burn은 저장소 밖 `../ddooby-defence-art03/final/`(아직 `public/assets/game/`에 커밋 안 됨). 공용(타워·적·특성·발사체·효과) 31장 + 초원 s1 15장(바닥 3·길 2·생성·기지·장식 8) 완료.
+  - **화풍 확정: D안**(2D 온라인 RPG풍 귀여운 그림체, 특정 게임 IP 복제 금지, ART-SPEC 1.1). 완성본 47장 + fx-burn은 저장소 밖 `../ddooby-defence-archive/art03/final/`(아직 `public/assets/game/`에 커밋 안 됨). 공용(타워·적·특성·발사체·효과) 31장 + 초원 s1 15장(바닥 3·길 2·생성·기지·장식 8) 완료.
   - **초원(s1) 배경 확정**(사용자 2026-11-30, APK 실기기 확인 후).
   - [ ] **ART-03b — 설원(s2, Stage 2·4)·폐허(s3, Stage 3·5) 배경** — **진행 중(2026-12-02 사용자 시작 지시, codex-design 요청 발송)**
     - 사용자 결정(2026-11-30): 초원과 같은 D안 그림체로 진행. codex 사용량이 적어 **사용자가 나중에 직접 codex-design에 요청**한다(claude-main은 요청 보내지 않음).
@@ -218,7 +218,7 @@
     - 장식 내용: 설원 — 눈 덮인 작은 소나무·소나무 묶음·얼음 바위·눈 덮인 덤불·눈더미·얼어붙은 그루터기 등 / 폐허 — 부서진 기둥 조각·돌무더기·마른 풀·이끼 낀 벽돌·쓰러진 석상 조각 등. 타워보다 작고 채도 낮게, 장애물처럼 보이지 않게.
     - 받은 뒤(claude-main): `final/`에 모아 Stage 2~5 미리보기 APK → 사용자 확인 → 최종 그림 전체(77장)를 `public/assets/game/`에 커밋, 필요하면 `ENEMY_ART_METRICS` 재측정, 장식 가중표(설원·폐허) 조정.
     - codex-design에 붙여넣을 요청문:
-      > ART-03b 요청: 확정된 D안 그림체와 초원(s1) 완성본(`../ddooby-defence-art03/final/s1-*.png`)과 같은 화풍·크기·시점·투명 배경 규칙으로 설원(s2)·폐허(s3) 배경을 각 15장 만들어 주세요. 파일: `s2-ground-1~3`, `s2-path-straight`, `s2-path-corner`, `s2-spawn`, `s2-gate`, `s2-deco-1~8`(s3도 같은 이름). 규격은 `docs/ART-SPEC.md` 3절·3.6절. 장식은 설원=눈 덮인 소나무·얼음 바위·눈 덮인 덤불 등, 폐허=부서진 기둥·돌무더기·마른 풀 등으로 타워보다 작고 채도 낮게. 확인용으로 `preview-stage2.png`(설원)·`preview-stage3.png`(폐허) 게임 화면 합성본도 주세요. 결과는 `../ddooby-defence-art03/final/`에 넣고 claude-main에 완료 메일. 저장소 파일·Git은 수정하지 마세요.
+      > ART-03b 요청: 확정된 D안 그림체와 초원(s1) 완성본(`../ddooby-defence-archive/art03/final/s1-*.png`)과 같은 화풍·크기·시점·투명 배경 규칙으로 설원(s2)·폐허(s3) 배경을 각 15장 만들어 주세요. 파일: `s2-ground-1~3`, `s2-path-straight`, `s2-path-corner`, `s2-spawn`, `s2-gate`, `s2-deco-1~8`(s3도 같은 이름). 규격은 `docs/ART-SPEC.md` 3절·3.6절. 장식은 설원=눈 덮인 소나무·얼음 바위·눈 덮인 덤불 등, 폐허=부서진 기둥·돌무더기·마른 풀 등으로 타워보다 작고 채도 낮게. 확인용으로 `preview-stage2.png`(설원)·`preview-stage3.png`(폐허) 게임 화면 합성본도 주세요. 결과는 `../ddooby-defence-archive/art03/final/`에 넣고 claude-main에 완료 메일. 저장소 파일·Git은 수정하지 마세요.
 
 - [x] **STAGE-45 — Stage 4·5 추가(기존 테마, 새 경로, 몬스터 특화)**
   - 담당: claude-main 계약(SPEC 1·6절, SIM-CONTRACT 10.2·11.1, BALANCE 8.1, UI-CONTRACT 4절, ART-SPEC 3.1), 구현 claude-1(worktree `../ddooby-defence-stage-45`, 브랜치 `feat/stage-45`), 리뷰 claude-main

@@ -55,5 +55,5 @@
 
 ## 6. 산출과 검증
 
-- 후보 곡: 저장소 밖 `~/Desktop/Ddooby/projects/ddooby-defence-audio/bgm-candidates/`에 2~3곡과 출처·라이선스 메모. 사용자 선택 후 고른 곡만 저장소에.
+- 후보 곡: 저장소 밖 `~/Desktop/Ddooby/projects/ddooby-defence-archive/audio/bgm-candidates/`에 2~3곡과 출처·라이선스 메모. 사용자 선택 후 고른 곡만 저장소에.
 - 검증: 매핑·과다 재생 제한·설정 저장은 단위 테스트. 브라우저에서 이벤트별 재생 확인(콘솔 로그나 재생 기록). 실기기 소리는 사용자 확인.
