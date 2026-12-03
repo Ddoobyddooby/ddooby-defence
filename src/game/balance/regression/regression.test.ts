@@ -114,11 +114,11 @@ describe("시나리오별 구체 단언", () => {
     const v = verify(by("G5"));
     const ev = eventsOf(v);
     expect(ev.filter((e) => e.type === "commandRejected")).toMatchObject([{ reason: "wrongPhase", kind: "sell", tick: 1250 }]);
-    expect(ev.filter((e) => e.type === "towerSold").map((e) => e.tick)).toEqual([1750, 3950]);
+    expect(ev.filter((e) => e.type === "towerSold").map((e) => e.tick)).toEqual([1850, 4200]);
     expect(count(ev, "targetingChanged")).toBe(5);
-    // 틱 4300 강화·4400 설치는 웨이브 5 전투(4224~) 중에 적용된다
-    expect(ev.filter((e) => e.type === "towerUpgraded").map((e) => e.tick)).toEqual([1790, 3600, 3960, 4300]);
-    expect(ev.filter((e) => e.type === "towerBuilt" && (e.tick as number) >= 4224).map((e) => e.tick)).toEqual([4400]);
+    // 틱 4600 강화·4700 설치는 웨이브 5 전투(4430~) 중에 적용된다
+    expect(ev.filter((e) => e.type === "towerUpgraded").map((e) => e.tick)).toEqual([1890, 3600, 4210, 4600]);
+    expect(ev.filter((e) => e.type === "towerBuilt" && (e.tick as number) >= 4430).map((e) => e.tick)).toEqual([4700]);
     expect(ev.at(-1)).toMatchObject({ type: "resultReached", outcome: "victory" });
   });
 });
