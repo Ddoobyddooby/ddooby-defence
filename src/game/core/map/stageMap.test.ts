@@ -6,116 +6,100 @@ import { buildableCellCount, cellIndex, compileStageMap, isBuildable, MapValidat
 const EMPTY: ReadonlySet<number> = new Set();
 const w = (col: number, row: number) => ({ col, row });
 
-// 10.2 그림(열 번호 줄 제외, 행 0~9). S=출발, #=경로, B=기지, .=설치 가능.
+// 10.2 그림(열 번호 줄 제외, 행 0~7, 14열 — GRID-01). S=출발, #=경로, B=기지, .=설치 가능. 독립 스크립트(waypoint 직선 전개)로 만든 리터럴.
 const PICTURES: Record<string, string[]> = {
   "stage-1-meadow-outpost": [
-    "..................",
-    "..................",
-    "S###############..",
-    "...............#..",
-    "...............#..",
-    "..##############..",
-    "..#...............",
-    "..#...............",
-    "..###############B",
-    "..................",
+    "..............",
+    "S###########..",
+    "...........#..",
+    "...........#..",
+    "..##########..",
+    "..#...........",
+    "..#...........",
+    "..###########B",
   ],
   "stage-2-snowfall-pass": [
-    "..................",
-    "S##############...",
-    "..............#...",
-    "..............#...",
-    "........#######...",
-    "........#.........",
-    "........#.........",
-    "........#.........",
-    "........#########B",
-    "..................",
+    "..............",
+    "S###########..",
+    "...........#..",
+    "......######..",
+    "......#.......",
+    "......#.......",
+    "......#######B",
+    "..............",
   ],
   "stage-3-dusk-ruins": [
-    "..................",
-    "..######..........",
-    "..#....#..........",
-    "..#....#....####..",
-    "..#....#....#..#..",
-    "..#....#....#..#..",
-    "..#....#....#..##B",
-    "..#....######.....",
-    "S##...............",
-    "..................",
+    "..............",
+    ".#####........",
+    ".#...#...####.",
+    ".#...#...#..#.",
+    ".#...#...#..#.",
+    ".#...#...#..#B",
+    ".#...#####....",
+    "S#............",
   ],
   "stage-4-frozen-ridge": [
-    "...S..............",
-    "...#..............",
-    "...#...#####......",
-    "...#...#...#...##B",
-    "...#...#...#...#..",
-    "...#...#...#...#..",
-    "...#...#...#...#..",
-    "...#####...#####..",
-    "..................",
-    "..................",
+    "..S...........",
+    "..#..####.....",
+    "..#..#..#..##B",
+    "..#..#..#..#..",
+    "..#..#..#..#..",
+    "..#..#..#..#..",
+    "..####..####..",
+    "..............",
   ],
   "stage-5-fallen-citadel": [
-    "..................",
-    "S################.",
-    "................#.",
-    "................#.",
-    ".###########B...#.",
-    ".#..............#.",
-    ".#..............#.",
-    ".#..............#.",
-    ".################.",
-    "..................",
+    "..............",
+    "S############.",
+    "............#.",
+    ".#########B.#.",
+    ".#..........#.",
+    ".#..........#.",
+    ".############.",
+    "..............",
   ],
   // MAP-02(10.3.1): 갈림길·여러 입구. S = 경로별 출발점, B = 기지.
   "stage-6-sand-oasis": [
-    "..................",
-    ".....########.....",
-    ".....#......#.....",
-    ".....#......#.....",
-    "..####......####..",
-    "..#..#......#..#..",
-    "..#..#......#..#..",
-    "..#..########..#..",
-    "S##............##B",
-    "..................",
+    "..............",
+    "....######....",
+    "....#....#....",
+    "....#....#....",
+    "..###....###..",
+    "..#.#....#.#..",
+    "..#.######.#..",
+    "S##........##B",
   ],
   "stage-7-ember-road": [
-    ".S................",
-    ".#...#####...####.",
-    ".#...#...#...#..#.",
-    ".#####...#...#..#.",
-    ".........#####..#.",
-    ".........#......#.",
-    ".#####...#......#.",
-    ".#...#...#...B###.",
-    ".#...#####........",
-    ".S................",
+    "..............",
+    "S#######..###.",
+    ".......#..#.#.",
+    ".......#..#.#.",
+    "....#######.#.",
+    "....#.......#.",
+    "S####.....B##.",
+    "..............",
   ],
   "stage-8-whisper-wood": [
-    "..................",
-    "..######...#####..",
-    "..#....#...#...#..",
-    "..#....#####...#..",
-    "..#............#..",
-    "S##............B..",
-    "..#....#####...#..",
-    "..#....#...#...#..",
-    "..######...#####..",
-    "..................",
+    "..............",
+    "..#####...####",
+    "..#...#...#..#",
+    "..#...#####..#",
+    "S##..........B",
+    "..#...#####..#",
+    "..#...#...#..#",
+    "..#####...####",
   ],
 };
 const EXPECT: Record<string, { path: number; buildable: number; lengthMt: number }> = {
-  "stage-1-meadow-outpost": { path: 50, buildable: 130, lengthMt: 49000 },
-  "stage-2-snowfall-pass": { path: 37, buildable: 143, lengthMt: 36000 },
-  "stage-3-dusk-ruins": { path: 38, buildable: 142, lengthMt: 37000 },
-  "stage-4-frozen-ridge": { path: 36, buildable: 144, lengthMt: 35000 },
-  "stage-5-fallen-citadel": { path: 54, buildable: 126, lengthMt: 53000 },
+  "stage-1-meadow-outpost": { path: 38, buildable: 74, lengthMt: 37000 },
+  "stage-2-snowfall-pass": { path: 29, buildable: 83, lengthMt: 28000 },
+  "stage-3-dusk-ruins": { path: 32, buildable: 80, lengthMt: 31000 },
+  "stage-4-frozen-ridge": { path: 32, buildable: 80, lengthMt: 31000 },
+  "stage-5-fallen-citadel": { path: 41, buildable: 71, lengthMt: 40000 },
   // path = 모든 경로 칸의 합집합, lengthMt = 경로 0 의 길이.
-  "stage-6-sand-oasis": { path: 44, buildable: 136, lengthMt: 31000 },
-  "stage-7-ember-road": { path: 53, buildable: 127, lengthMt: 35000 },
-  "stage-8-whisper-wood": { path: 50, buildable: 130, lengthMt: 27000 },
+  "stage-6-sand-oasis": { path: 34, buildable: 78, lengthMt: 25000 },
+  "stage-7-ember-road": { path: 35, buildable: 77, lengthMt: 25000 },
+  "stage-8-whisper-wood": { path: 44, buildable: 68, lengthMt: 23000 },
 };
 
 describe("후보 맵 8종 (10.2·10.3.1)", () => {
@@ -135,9 +119,9 @@ describe("후보 맵 8종 (10.2·10.3.1)", () => {
         const pic = PICTURES[raw.stageId];
         const starts = map.routes.map((r) => r.pathCells[0]);
         const base = map.pathCells[map.pathCells.length - 1];
-        for (let row = 0; row < 10; row++) {
+        for (let row = 0; row < 8; row++) {
           let line = "";
-          for (let col = 0; col < 18; col++) {
+          for (let col = 0; col < 14; col++) {
             const onPath = map.pathCellsUnion.some((c) => c.col === col && c.row === row);
             if (starts.some((st) => st.col === col && st.row === row)) line += "S";
             else if (col === base.col && row === base.row) line += "B";
@@ -149,8 +133,8 @@ describe("후보 맵 8종 (10.2·10.3.1)", () => {
       it("isBuildable 이 그림의 '.' 칸과 정확히 일치", () => {
         const pic = PICTURES[raw.stageId];
         let count = 0;
-        for (let row = 0; row < 10; row++) {
-          for (let col = 0; col < 18; col++) {
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 14; col++) {
             const expected = pic[row][col] === ".";
             expect(isBuildable(map, w(col, row), EMPTY)).toBe(expected);
             if (expected) count++;
@@ -177,8 +161,8 @@ describe("검증 오류 (각각 별도, 필드 경로 포함, 자동 보정 없�
     expect(compileStageMap(ok).pathCells.length).toBe(10);
   });
   it("격자 밖 waypoint", () => {
-    expect(fieldOf({ ...ok, waypoints: [w(0, 2), w(18, 2)] })).toBe("waypoints[1].col");
-    expect(fieldOf({ ...ok, waypoints: [w(0, 2), w(5, 2), w(5, 10)] })).toBe("waypoints[2].row");
+    expect(fieldOf({ ...ok, waypoints: [w(0, 2), w(14, 2)] })).toBe("waypoints[1].col");
+    expect(fieldOf({ ...ok, waypoints: [w(0, 2), w(5, 2), w(5, 8)] })).toBe("waypoints[2].row");
     expect(fieldOf({ ...ok, waypoints: [w(-1, 2), w(5, 2)] })).toBe("waypoints[0].col");
   });
   it("대각 구간", () => {
@@ -210,19 +194,19 @@ describe("검증 오류 (각각 별도, 필드 경로 포함, 자동 보정 없�
   });
   it("출발점이 위·아래·오른쪽 가장자리면 통과", () => {
     expect(() => compileStageMap({ ...ok, waypoints: [w(3, 0), w(3, 4)] })).not.toThrow();
-    expect(() => compileStageMap({ ...ok, waypoints: [w(3, 9), w(3, 4)] })).not.toThrow();
-    expect(() => compileStageMap({ ...ok, waypoints: [w(17, 3), w(10, 3)] })).not.toThrow();
+    expect(() => compileStageMap({ ...ok, waypoints: [w(3, 7), w(3, 4)] })).not.toThrow();
+    expect(() => compileStageMap({ ...ok, waypoints: [w(13, 3), w(10, 3)] })).not.toThrow();
   });
   it("waypoint 2개 미만", () => {
     expect(fieldOf({ ...ok, waypoints: [w(0, 2)] })).toBe("waypoints");
     expect(fieldOf({ ...ok, waypoints: [] })).toBe("waypoints");
   });
   it("reservedCells 격자 밖", () => {
-    expect(fieldOf({ ...ok, reservedCells: [w(18, 0)] })).toBe("reservedCells[0].col");
+    expect(fieldOf({ ...ok, reservedCells: [w(14, 0)] })).toBe("reservedCells[0].col");
     expect(fieldOf({ ...ok, reservedCells: [w(0, 3), w(0, -1)] })).toBe("reservedCells[1].row");
   });
   it("reservedCells 중복(자기끼리, 경로와)", () => {
-    expect(fieldOf({ ...ok, reservedCells: [w(8, 8), w(8, 8)] })).toBe("reservedCells[1]");
+    expect(fieldOf({ ...ok, reservedCells: [w(8, 7), w(8, 7)] })).toBe("reservedCells[1]");
     expect(fieldOf({ ...ok, reservedCells: [w(3, 2)] })).toBe("reservedCells[0]");
   });
   it("비정수·비수치 좌표", () => {
@@ -249,19 +233,19 @@ describe("검증 오류 (각각 별도, 필드 경로 포함, 자동 보정 없�
       expect(fieldOf({ ...ok, waypoints: [w(0, 2), w(5, 2), null] })).toBe("waypoints[2]");
     });
     it("reservedCells 첫·중간·마지막 hole", () => {
-      const r = [w(8, 8), w(9, 8), w(10, 8)];
+      const r = [w(8, 7), w(9, 7), w(10, 7)];
       expect(fieldOf({ ...ok, reservedCells: holey(r, 0) })).toBe("reservedCells[0]");
       expect(fieldOf({ ...ok, reservedCells: holey(r, 1) })).toBe("reservedCells[1]");
       expect(fieldOf({ ...ok, reservedCells: holey(r, 2) })).toBe("reservedCells[2]");
     });
     it("reservedCells new Array(1)·명시적 undefined·null", () => {
       expect(fieldOf({ ...ok, reservedCells: new Array(1) })).toBe("reservedCells[0]");
-      expect(fieldOf({ ...ok, reservedCells: [w(8, 8), undefined] })).toBe("reservedCells[1]");
+      expect(fieldOf({ ...ok, reservedCells: [w(8, 7), undefined] })).toBe("reservedCells[1]");
       expect(fieldOf({ ...ok, reservedCells: [null] })).toBe("reservedCells[0]");
     });
     it("실패해도 입력은 바뀌지 않는다", () => {
       const reserved = new Array(2);
-      reserved[1] = w(8, 8);
+      reserved[1] = w(8, 7);
       const input = { stageId: "t", waypoints: holey(base, 1), reservedCells: reserved };
       const holes = (a: unknown[]) => Object.keys(a).join(",");
       expect(() => compileStageMap(input)).toThrow(MapValidationError);
@@ -285,29 +269,29 @@ describe("검증 오류 (각각 별도, 필드 경로 포함, 자동 보정 없�
 });
 
 describe("isBuildable", () => {
-  const map = compileStageMap({ stageId: "t", waypoints: [w(0, 2), w(5, 2), w(5, 6)], reservedCells: [w(8, 8)] });
+  const map = compileStageMap({ stageId: "t", waypoints: [w(0, 2), w(5, 2), w(5, 6)], reservedCells: [w(8, 7)] });
   it("경로·출발·기지·reservedCells·점유 칸은 false", () => {
     expect(isBuildable(map, w(0, 2), EMPTY)).toBe(false); // 출발
     expect(isBuildable(map, w(3, 2), EMPTY)).toBe(false); // 경로
     expect(isBuildable(map, w(5, 4), EMPTY)).toBe(false); // 경로(세로)
     expect(isBuildable(map, w(5, 6), EMPTY)).toBe(false); // 기지
-    expect(isBuildable(map, w(8, 8), EMPTY)).toBe(false); // reserved
+    expect(isBuildable(map, w(8, 7), EMPTY)).toBe(false); // reserved
     expect(isBuildable(map, w(1, 1), new Set([cellIndex(w(1, 1))]))).toBe(false); // 점유
   });
   it("그 외는 true (경로 바로 옆 칸 포함)", () => {
     expect(isBuildable(map, w(1, 1), EMPTY)).toBe(true);
     expect(isBuildable(map, w(3, 3), EMPTY)).toBe(true);
-    expect(isBuildable(map, w(17, 9), EMPTY)).toBe(true);
+    expect(isBuildable(map, w(13, 7), EMPTY)).toBe(true);
     expect(isBuildable(map, w(1, 1), new Set([cellIndex(w(2, 2))]))).toBe(true);
   });
   it("격자 밖·비정수 칸은 false", () => {
-    for (const c of [w(-1, 0), w(0, -1), w(18, 0), w(0, 10), w(1.5, 1), w(1, Number.NaN)]) {
+    for (const c of [w(-1, 0), w(0, -1), w(14, 0), w(0, 8), w(1.5, 1), w(1, Number.NaN)]) {
       expect(isBuildable(map, c, EMPTY)).toBe(false);
     }
   });
-  it("행 끝 인덱스 오인 없음: (17,y)와 (0,y+1)은 다른 칸", () => {
-    const m = compileStageMap({ stageId: "t", waypoints: [w(0, 2), w(5, 2)], reservedCells: [w(17, 4)] });
-    expect(isBuildable(m, w(17, 4), EMPTY)).toBe(false);
+  it("행 끝 인덱스 오인 없음: (13,y)와 (0,y+1)은 다른 칸", () => {
+    const m = compileStageMap({ stageId: "t", waypoints: [w(0, 2), w(5, 2)], reservedCells: [w(13, 4)] });
+    expect(isBuildable(m, w(13, 4), EMPTY)).toBe(false);
     expect(isBuildable(m, w(0, 5), EMPTY)).toBe(true);
   });
 });
@@ -346,29 +330,29 @@ describe("progressToPosition (맵: (0,2)→(5,2)→(5,6), 총길이 9000)", () =
   });
   it("왼쪽·위쪽으로 가는 구간도 정확 (Stage 1 실제 맵)", () => {
     const s1 = compileStageMap(STAGE_MAPS[0]);
-    // (15,2)→(15,5) 3칸 후 (15,5)→(2,5): 진행도 15000+3000 = 18000 이 (15,5) 중심, 이후 왼쪽으로
-    expect(progressToPosition(s1, 18000)).toEqual({ x: 15500, y: 5500 });
-    expect(progressToPosition(s1, 18500)).toEqual({ x: 15000, y: 5500 });
-    expect(progressToPosition(s1, 31000)).toEqual({ x: 2500, y: 5500 });
-    // Stage 3 첫 위쪽 구간: (0,8)→(2,8) 2000, 이후 (2,8)→(2,1) 위로
-    expect(progressToPosition(compileStageMap(STAGE_MAPS[2]), 2500)).toEqual({ x: 2500, y: 8000 });
+    // (11,1)→(11,4) 3칸 후 (11,4)→(2,4): 진행도 11000+3000 = 14000 이 (11,4) 중심, 이후 왼쪽으로
+    expect(progressToPosition(s1, 14000)).toEqual({ x: 11500, y: 4500 });
+    expect(progressToPosition(s1, 14500)).toEqual({ x: 11000, y: 4500 });
+    expect(progressToPosition(s1, 23000)).toEqual({ x: 2500, y: 4500 });
+    // Stage 3 첫 위쪽 구간: (0,7)→(1,7) 1000, 이후 (1,7)→(1,1) 위로
+    expect(progressToPosition(compileStageMap(STAGE_MAPS[2]), 2500)).toEqual({ x: 1500, y: 6000 });
   });
   it("실제 맵 8종: 0 → 출발, 총길이 → 기지(경로 0)", () => {
-    const starts = [w(0, 2), w(0, 1), w(0, 8), w(3, 0), w(0, 1), w(0, 8), w(1, 0), w(0, 5)];
-    const bases = [w(17, 8), w(17, 8), w(17, 6), w(17, 3), w(12, 4), w(17, 8), w(13, 7), w(15, 5)];
+    const starts = [w(0, 1), w(0, 1), w(0, 7), w(2, 0), w(0, 1), w(0, 7), w(0, 1), w(0, 4)];
+    const bases = [w(13, 7), w(13, 6), w(13, 5), w(13, 2), w(10, 3), w(13, 7), w(10, 6), w(13, 4)];
     STAGE_MAPS.forEach((raw, i) => {
       const m = compileStageMap(raw);
       expect(progressToPosition(m, 0)).toEqual({ x: starts[i].col * 1000 + 500, y: starts[i].row * 1000 + 500 });
       expect(progressToPosition(m, m.pathLengthMt)).toEqual({ x: bases[i].col * 1000 + 500, y: bases[i].row * 1000 + 500 });
     });
   });
-  it("경로 1: Stage 7 의 두 번째 출발점 (1,9), 길이 36000, 기지 (13,7)", () => {
+  it("경로 1: Stage 7 의 두 번째 출발점 (0,6), 길이 24000, 기지 (10,6)", () => {
     const m = compileStageMap(STAGE_MAPS[6]);
     expect(m.routes).toHaveLength(2);
-    expect(m.routes[1].pathLengthMt).toBe(36000);
-    expect(progressToPosition(m, 0, 1)).toEqual({ x: 1500, y: 9500 });
-    expect(progressToPosition(m, 36000, 1)).toEqual({ x: 13500, y: 7500 });
-    expect(progressToPosition(m, 3000, 1)).toEqual({ x: 1500, y: 6500 });
+    expect(m.routes[1].pathLengthMt).toBe(24000);
+    expect(progressToPosition(m, 0, 1)).toEqual({ x: 500, y: 6500 });
+    expect(progressToPosition(m, 24000, 1)).toEqual({ x: 10500, y: 6500 });
+    expect(progressToPosition(m, 3000, 1)).toEqual({ x: 3500, y: 6500 });
     expect(() => progressToPosition(m, 0, 2)).toThrow(RangeError);
   });
 });

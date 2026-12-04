@@ -27,7 +27,7 @@ describe("computeDecor", () => {
       const last = m.pathCells[m.pathCells.length - 1];
       for (const d of computeDecor(m, themeOf(maps.indexOf(m)))) {
         expect(m.blocked.has(cellIndex(d))).toBe(false);
-        expect(d.col >= 0 && d.col < 18 && d.row >= 0 && d.row < 10).toBe(true);
+        expect(d.col >= 0 && d.col < 14 && d.row >= 0 && d.row < 8).toBe(true);
         for (const first of firsts) expect([d.col, d.row]).not.toEqual([first.col, first.row]);
         expect([d.col, d.row]).not.toEqual([last.col, last.row]);
         expect(d.variant >= 1 && d.variant <= DECOR_KINDS).toBe(true);
@@ -37,7 +37,7 @@ describe("computeDecor", () => {
 
   it("빈 칸의 약 20%(스테이지마다 15~25%)", () => {
     for (const m of maps) {
-      const empty = 180 - m.blocked.size;
+      const empty = 112 - m.blocked.size;
       const n = computeDecor(m, themeOf(maps.indexOf(m))).length;
       expect(n / empty).toBeGreaterThanOrEqual(0.15);
       expect(n / empty).toBeLessThanOrEqual(0.25);
@@ -48,14 +48,14 @@ describe("computeDecor", () => {
     for (const m of maps) {
       const set = new Set(computeDecor(m, themeOf(maps.indexOf(m))).map(cellIndex));
       for (const d of computeDecor(m, themeOf(maps.indexOf(m)))) {
-        if (d.col < 17) expect(set.has(cellIndex({ col: d.col + 1, row: d.row }))).toBe(false);
-        if (d.row < 9) expect(set.has(cellIndex({ col: d.col, row: d.row + 1 }))).toBe(false);
+        if (d.col < 13) expect(set.has(cellIndex({ col: d.col + 1, row: d.row }))).toBe(false);
+        if (d.row < 7) expect(set.has(cellIndex({ col: d.col, row: d.row + 1 }))).toBe(false);
       }
     }
   });
 
   it("8종 모두 등장하고, 초원은 나무·꽃(1·3·6·7·8)이 돌·그루터기(4·5)보다 확실히 자주 나온다", () => {
-    const meadow = decorOf(0);
+    const meadow = maps.flatMap((m) => computeDecor(m, 0)); // 초원 가중표를 8개 맵 전체에 적용해 표본을 늘린다(14×8 에서는 한 맵의 장식이 14개 안팎이라 한 맵만으로는 흔들린다)
     expect(new Set(maps.flatMap((m, i) => computeDecor(m, themeOf(i)).map((d) => d.variant))).size).toBe(8);
     const count = (vs: number[]) => meadow.filter((d) => vs.includes(d.variant)).length;
     expect(DECOR_WEIGHTS).toHaveLength(6);

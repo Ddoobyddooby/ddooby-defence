@@ -42,7 +42,7 @@ export interface CompiledStageMap extends CompiledRoute {
   readonly routes: readonly CompiledRoute[];
   /** 모든 경로 칸의 합집합(중복 없음, 경로 순서·칸 순서로 처음 나온 순). */
   readonly pathCellsUnion: readonly Cell[];
-  /** 모든 경로 ∪ reservedCells 의 칸 인덱스(row×18+col). */
+  /** 모든 경로 ∪ reservedCells 의 칸 인덱스(row×GRID_COLS+col). */
   readonly blocked: ReadonlySet<number>;
 }
 

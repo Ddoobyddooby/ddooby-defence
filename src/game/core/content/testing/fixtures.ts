@@ -38,7 +38,24 @@ function waves(): Plain[] {
   return defs.map((segments, i) => ({ waveIndex: i + 1, role: WAVE_ROLES[i], prepMs: 5000, clearReward: 20, segments }));
 }
 
-/** 새로 만든(공유 없는) 유효한 묶음. 3 스테이지는 실제 후보 맵(MAP-01)을 복사해 쓴다. */
+/**
+ * TEST_ONLY 스테이지 2 맵: 경로 37칸(pathLengthMt 36000). 시도 테스트의 기대 틱 수(8번째 이동에서 기지 도달 등)가 이 길이에 맞춰져 있어,
+ * GRID-01(14×8)에서 실제 Stage 2 맵(29칸)이 짧아진 뒤에도 그 값을 그대로 쓰려고 고정한 시험용 맵이다(실제 맵과 무관).
+ */
+const TEST_STAGE2_MAP = {
+  stageId: "stage-2-snowfall-pass",
+  waypoints: [
+    { col: 0, row: 1 },
+    { col: 11, row: 1 },
+    { col: 11, row: 4 },
+    { col: 2, row: 4 },
+    { col: 2, row: 7 },
+    { col: 12, row: 7 },
+  ],
+  reservedCells: [],
+};
+
+/** 새로 만든(공유 없는) 유효한 묶음. Stage 2 를 뺀 스테이지는 실제 후보 맵(MAP-01)을 복사해 쓴다. */
 export function validBundle(): Plain {
   return {
     contentVersion: "test-1",
@@ -60,7 +77,7 @@ export function validBundle(): Plain {
       { type: "speedBoost", speedBoostBp: 3000, killRewardBonus: 2 },
     ],
     economy: { refundRateBp: 7000 },
-    stages: STAGE_MAPS.map((map, i) => ({ stageId: map.stageId, initialGold: 300 + i * 50, baseHp: 20 + i * 5, map: structuredClone(map), waves: waves() })),
+    stages: STAGE_MAPS.map((map, i) => ({ stageId: map.stageId, initialGold: 300 + i * 50, baseHp: 20 + i * 5, map: structuredClone(i === 1 ? TEST_STAGE2_MAP : map), waves: waves() })),
   };
 }
 

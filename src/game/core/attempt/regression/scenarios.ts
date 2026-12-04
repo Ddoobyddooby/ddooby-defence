@@ -65,11 +65,11 @@ export const SCENARIOS: readonly Scenario[] = [
       build(1, "archer", 3, 3), build(1, "ballista", 6, 3), build(1, "mage", 9, 3), build(1, "frost", 12, 3),
       upgrade(2, 1), upgrade(2, 3),
       target(3, 2, "strong"),
-      build(4, "archer", 4, 4), sell(5, 5),
+      build(4, "archer", 4, 5), sell(5, 5),
       // 웨이브 2 준비(틱 175~): 강화·타깃 변경
       upgrade(177, 2), target(178, 4, "close"),
-      // 웨이브 4 준비(틱 428~): 방어 약화(ballista·archer 판매) → 일부 적이 기지에 도달. 전투 중 판매(틱 460)는 wrongPhase 로 거부된다.
-      sell(430, 2), sell(430, 1), sell(460, 3),
+      // 웨이브 4 준비(틱 380~399): 방어 약화(ballista·archer 판매) → 일부 적이 기지에 도달. 전투 중 판매(틱 460)는 wrongPhase 로 거부된다.
+      sell(385, 2), sell(385, 1), sell(460, 3),
     ],
     endTick: null,
     maxTick: 4000,
@@ -113,9 +113,9 @@ export const SCENARIOS: readonly Scenario[] = [
         ...wavePrep(2, 600),
       ]),
     commands: [
-      build(1, "archer", 4, 3), build(1, "frost", 4, 2), build(1, "mage", 5, 3), startWave(1),
-      build(30, "ballista", 9, 5), upgrade(40, 1), target(45, 2, "close"), upgrade(60, 3),
-      target(80, 1, "last"), build(120, "mage", 10, 5), upgrade(125, 4), target(130, 4, "strong"),
+      build(1, "archer", 4, 3), build(1, "frost", 4, 2), build(1, "mage", 6, 2), startWave(1),
+      build(30, "ballista", 8, 5), upgrade(40, 1), target(45, 2, "close"), upgrade(60, 3),
+      target(80, 1, "last"), build(120, "mage", 10, 4), upgrade(125, 4), target(130, 4, "strong"),
       // 둘째 frost(6,3)를 Lv2 로 강화: 같은 적에 서로 다른 출처·강도의 둔화가 겹친다(가장 강한 것만 적용). 틱 215 의 같은 칸 재설치는 occupied 로 거부된다.
       build(200, "frost", 6, 3), upgrade(210, 6), build(215, "archer", 6, 3), target(260, 3, "first"),
     ],

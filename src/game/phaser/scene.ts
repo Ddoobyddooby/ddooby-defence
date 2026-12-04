@@ -1,6 +1,7 @@
 // 전투 씬 (UI-CONTRACT 8절). 게임 상태를 보관·수정하지 않는다: 세션의 렌더 프레임을 읽어 그리고, 포인터를 칸으로 바꿔 세션에 전달할 뿐이다.
 // Phaser 모듈은 브라우저에서 동적 import 되므로 씬 클래스를 팩토리 안에서 만든다. 시각 전용 보간·VFX 는 게임 결과에 영향이 없다.
 import type * as PhaserNS from "phaser";
+import { GRID_COLS, GRID_ROWS } from "../core/grid";
 import { isBuildable, compileStageMap, type CompiledStageMap } from "../core/map/stageMap";
 import { towerLevelStats } from "../core/content/levelStats";
 import type { TowerType } from "../core/content/types";
@@ -198,7 +199,7 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
 
     private layoutLike(): Pick<Layout, "areaW" | "areaH" | "map"> {
       const g = this.geo;
-      return { areaW: this.areaW, areaH: this.areaH, map: { tile: g.tile, x: g.originX, y: g.originY, width: 18 * g.tile, height: 10 * g.tile } };
+      return { areaW: this.areaW, areaH: this.areaH, map: { tile: g.tile, x: g.originX, y: g.originY, width: GRID_COLS * g.tile, height: GRID_ROWS * g.tile } };
     }
 
     update(time: number): void {
@@ -286,15 +287,15 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
       const stage = themeOf(stageIndex); // 그림은 테마 번호로 찾는다(Stage 4·5 는 설원·폐허 재사용)
       const { tile, originX, originY } = this.geo;
       const tiles = computePathTiles(map);
-      const onPath = new Set(tiles.map((t) => t.row * 18 + t.col));
+      const onPath = new Set(tiles.map((t) => t.row * GRID_COLS + t.col));
       const add = (key: string, x: number, y: number, size: number, depth: number, ox = 0.5, oy = 0.5, rotDeg = 0): void => {
         const im = this.add.image(x, y, key).setOrigin(ox, oy).setDepth(depth).setRotation((rotDeg * Math.PI) / 180);
         im.setScale(size / (im.width > 0 ? im.width : 128));
         this.mapImages.push(im);
       };
-      for (let row = 0; row < 10; row++)
-        for (let col = 0; col < 18; col++) {
-          if (onPath.has(row * 18 + col)) continue;
+      for (let row = 0; row < GRID_ROWS; row++)
+        for (let col = 0; col < GRID_COLS; col++) {
+          if (onPath.has(row * GRID_COLS + col)) continue;
           const k = groundKey(stage, groundVariant(col, row));
           if (this.has(k)) add(k, originX + col * tile + tile / 2, originY + row * tile + tile / 2, tile, 1);
         }
@@ -305,7 +306,7 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
         for (const sp of pathSprites(t, (b) => this.has(pathKey(stage, b)))) add(pathKey(stage, sp.base), cx, cy, tile, 2, 0.5, 0.5, sp.rotation);
         if (t.kind === "spawn" && this.has(spawnKey(stage))) add(spawnKey(stage), cx, cy, tile, 3, 0.5, 0.5, t.spawnRotation ?? 0);
         // 성문은 칸보다 위로 커도 된다(규격 3.1): 가로·세로 1.5칸, 아래쪽 기준점 = 칸 아래.
-        if (t.kind === "gate" && this.has(gateKey(stage))) add(gateKey(stage), Math.min(cx, originX + 18 * tile - (tile * 1.5) / 2), originY + (t.row + 1) * tile, tile * 1.5, 3, 0.5, 1); // 맵 오른쪽 끝에서 잘리지 않게 안쪽으로 당긴다
+        if (t.kind === "gate" && this.has(gateKey(stage))) add(gateKey(stage), Math.min(cx, originX + GRID_COLS * tile - (tile * 1.5) / 2), originY + (t.row + 1) * tile, tile * 1.5, 3, 0.5, 1); // 맵 오른쪽 끝에서 잘리지 않게 안쪽으로 당긴다
       }
     }
 
@@ -383,8 +384,8 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
         drawCellHighlight(under, geo, t.cell.col, t.cell.row, UI_COLORS.select, 0.18);
       }
       if (frame.ui.placeType !== null && this.hover !== null) {
-        const occupied = new Set(snap.towers.map((t) => t.cell.row * 18 + t.cell.col));
-        const ok = isBuildable(map, this.hover, occupied) && !occupied.has(this.hover.row * 18 + this.hover.col);
+        const occupied = new Set(snap.towers.map((t) => t.cell.row * GRID_COLS + t.cell.col));
+        const ok = isBuildable(map, this.hover, occupied) && !occupied.has(this.hover.row * GRID_COLS + this.hover.col);
         const def = content.global.towers.find((d) => d.type === frame.ui.placeType)!;
         drawCellHighlight(under, geo, this.hover.col, this.hover.row, ok ? UI_COLORS.placeOk : UI_COLORS.placeBad, 0.3);
         drawRange(under, geo.originX + (this.hover.col + 0.5) * tile, geo.originY + (this.hover.row + 0.5) * tile, toPx(geo, towerLevelStats(def, 1).rangeMt));
@@ -406,15 +407,15 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
       for (const id of this.seenProjectiles) if (!alive.has(id)) this.seenProjectiles.delete(id);
 
       // 맵 장식: 타워가 있는 칸은 그리지 않는다(판매로 비면 다시 그린다). 그림이 없으면 장식만 생략(대체 도형 없음).
-      const towerCells = new Set(snap.towers.map((t) => t.cell.row * 18 + t.cell.col));
+      const towerCells = new Set(snap.towers.map((t) => t.cell.row * GRID_COLS + t.cell.col));
       for (const d of this.decor) {
-        if (towerCells.has(d.row * 18 + d.col)) continue;
+        if (towerCells.has(d.row * GRID_COLS + d.col)) continue;
         this.decorPool.put(decorKey(themeOf(frame.stageIndex), d.variant), {
           x: geo.originX + (d.col + 0.5) * tile,
           y: geo.originY + (d.row + 1) * tile - tile * 0.1,
           size: tile,
           originY: 0.85,
-          sort: d.row / 10,
+          sort: d.row / GRID_ROWS,
         });
       }
 
@@ -436,7 +437,7 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
           size: tile * 1.3,
           originY: 0.85,
           scaleYMul: 1 - 0.05 * k,
-          sort: t.cell.row / 10,
+          sort: t.cell.row / GRID_ROWS,
         });
         if (!drawn) drawTower(this.underG as unknown as GraphicsLike, geo, t.type, t.level, t.cell.col, t.cell.row);
       }
@@ -456,7 +457,7 @@ export function createBattleScene(Phaser: typeof PhaserNS, session: GameSession)
         const slowed = e.slows.length > 0;
         const key = enemyKey(e.enemyType);
         const hasSprite = this.has(key);
-        const sort = p.y / (10 * 1000);
+        const sort = p.y / (GRID_ROWS * 1000);
         if (slowed && this.belowPool.put("fx-slow", { x: px, y: py + tile * 0.2, size: tile * 0.85, alpha: 0.9 })) {
           /* 그림 둔화 고리 */
         }

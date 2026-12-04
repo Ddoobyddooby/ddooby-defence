@@ -81,8 +81,8 @@ describe("검증: 경로 사이 규칙 (10.3)", () => {
   it("오류: 차수 4(십자) — 세 경로가 한 칸에서 동서남북으로 이어짐", () => {
     const m = {
       stageId: "t",
-      waypoints: [w(0, 5), w(9, 5)],
-      extraRoutes: [[w(5, 0), w(5, 5), w(9, 5)], [w(5, 9), w(5, 5), w(9, 5)]],
+      waypoints: [w(0, 4), w(9, 4)],
+      extraRoutes: [[w(5, 0), w(5, 4), w(9, 4)], [w(5, 7), w(5, 4), w(9, 4)]],
       reservedCells: [] as Cells,
     };
     expect(fieldOf(m)).toBe("extraRoutes");
@@ -107,9 +107,9 @@ describe("검증: 경로 사이 규칙 (10.3)", () => {
     expect(fieldOf(base(extra, [w(3, 5)]))).toBe("reservedCells[0]");
     expect(messageOf(base(extra, [w(3, 5)]))).toContain("경로 칸과 겹침");
   });
-  it("Stage 6~8 실제 맵: 정확한 경로 칸 수(32·32 / 36·37 / 28·26)와 길이", () => {
+  it("Stage 6~8 실제 맵: 정확한 경로 칸 수(26·24 / 26·25 / 24·24)와 길이", () => {
     const lens = STAGE_MAPS.slice(5).map((m) => compileStageMap(m).routes.map((r) => r.pathCells.length));
-    expect(lens).toEqual([[32, 32], [36, 37], [28, 26]]);
+    expect(lens).toEqual([[26, 24], [26, 25], [24, 24]]);
   });
 });
 
@@ -122,15 +122,14 @@ describe("콘텐츠 검증·해시 (STAGE-68)", () => {
     expect(e6.ok).toBe(true);
     if (e6.ok) expect(e6.content.stage.map.extraRoutes).toHaveLength(1);
   });
-  it("Stage 1~5 정규화에는 extraRoutes 키가 없고 contentHash 가 이전 main 의 값과 같다", () => {
+  it("Stage 1~5 정규화에는 extraRoutes 키가 없고 contentHash 가 현재 G1 골든과 같다", () => {
     const e1 = validateStageForEntry(GAME_CONTENT, "stage-1-meadow-outpost");
     expect(e1.ok).toBe(true);
     if (!e1.ok) return;
     expect(Object.keys(e1.content.stage.map).sort()).toEqual(["reservedCells", "stageId", "waypoints"]);
     const golden = JSON.parse(readFileSync(new URL("../../balance/regression/golden/G1.json", import.meta.url), "utf8")) as { input: { contentHash: string } };
     expect(createAttempt(GAME_CONTENT, "stage-1-meadow-outpost", 1).contentHash).toBe(golden.input.contentHash);
-    // contentHash 에는 contentVersion 이 들어간다. bal-03-v1 로 되돌려 해시하면 STAGE-68 이전 main(f90859b) G1 골든의 값과 같다(경로 기능이 Stage 1 해시를 바꾸지 않음).
-    expect(createAttempt({ ...GAME_CONTENT, contentVersion: "bal-03-v1" }, "stage-1-meadow-outpost", 1).contentHash).toBe("588972295db14080");
+    // GRID-01(2026-12-04): 격자·맵이 바뀌어 STAGE-68 이전 main 해시와의 직접 비교는 더 이상 할 수 없다(해시는 맵 데이터를 포함). 위 두 단언(extraRoutes 키 없음 + 현재 골든과 일치)이 대신한다.
   });
   it("extraRoutes 를 비워 넣어도(빈 배열) 정규화 결과와 해시는 같다", () => {
     const clone = structuredClone(GAME_CONTENT) as unknown as { stages: { map: Record<string, unknown> }[] };
@@ -211,10 +210,10 @@ describe("시도 코어: 경로별 이동·기지 도달", () => {
     }
     return { spawns, reached, positions, core };
   }
-  it("Stage 7: 경로 0(35000)·1(36000) 적이 각자 길이에서 기지에 도달(도달 틱 = 생성 틱 + ceil(길이/속도) − 1), enemySpawned 에 routeIndex", () => {
+  it("Stage 7: 경로 0(25000)·1(24000) 적이 각자 길이에서 기지에 도달(도달 틱 = 생성 틱 + ceil(길이/속도) − 1), enemySpawned 에 routeIndex", () => {
     const { spawns, reached } = run("stage-7-ember-road", 2400);
     expect(spawns.size).toBeGreaterThan(5);
-    const lens = [35000, 36000];
+    const lens = [25000, 24000];
     const routes = new Set<number>();
     for (const [id, s] of spawns) {
       routes.add(s.routeIndex);
@@ -242,10 +241,10 @@ describe("시도 코어: 경로별 이동·기지 도달", () => {
   });
   it("progressToPosition: 경로 1 위치는 경로 1 을 따른다(Stage 6 갈림 이후 위·아래로 갈라짐)", () => {
     const m = compileStageMap(STAGE_MAPS[5]);
-    // 갈림 칸 (5,4)는 경로 진행도 (2→4 세로 4칸 + 2칸 + 3칸 ...) 같은 곳, 그 다음 (5,3)=경로 0, (5,5)=경로 1
-    const at = (r: number) => m.routes[r].pathCells.findIndex((c) => c.col === 5 && c.row === 4) * 1000;
+    // 갈림 칸 (4,4)는 두 경로의 진행도가 같은 곳, 그 다음 (4,3)=경로 0, (4,5)=경로 1
+    const at = (r: number) => m.routes[r].pathCells.findIndex((c) => c.col === 4 && c.row === 4) * 1000;
     expect(at(0)).toBe(at(1));
-    expect(progressToPosition(m, at(0) + 1000, 0)).toEqual({ x: 5500, y: 3500 });
-    expect(progressToPosition(m, at(1) + 1000, 1)).toEqual({ x: 5500, y: 5500 });
+    expect(progressToPosition(m, at(0) + 1000, 0)).toEqual({ x: 4500, y: 3500 });
+    expect(progressToPosition(m, at(1) + 1000, 1)).toEqual({ x: 4500, y: 5500 });
   });
 });

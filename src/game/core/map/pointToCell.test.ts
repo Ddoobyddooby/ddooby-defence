@@ -9,12 +9,12 @@ function prevDouble(v: number): number {
   return dv.getFloat64(0);
 }
 
-describe("pointToCell (tile=64 → 1152×640)", () => {
+describe("pointToCell (tile=64 → 896×512)", () => {
   const T = 64;
   it("칸 내부", () => {
     expect(pointToCell(10, 10, T)).toEqual({ col: 0, row: 0 });
     expect(pointToCell(100, 200, T)).toEqual({ col: 1, row: 3 });
-    expect(pointToCell(1151, 639, T)).toEqual({ col: 17, row: 9 });
+    expect(pointToCell(895, 511, T)).toEqual({ col: 13, row: 7 });
   });
   it("경계선 정확히 → 오른쪽·아래 칸", () => {
     expect(pointToCell(64, 0, T)).toEqual({ col: 1, row: 0 });
@@ -24,15 +24,15 @@ describe("pointToCell (tile=64 → 1152×640)", () => {
   });
   it("원점 0, 끝선은 마지막 칸", () => {
     expect(pointToCell(0, 0, T)).toEqual({ col: 0, row: 0 });
-    expect(pointToCell(1152, 100, T)).toEqual({ col: 17, row: 1 });
-    expect(pointToCell(100, 640, T)).toEqual({ col: 1, row: 9 });
-    expect(pointToCell(1152, 640, T)).toEqual({ col: 17, row: 9 });
+    expect(pointToCell(896, 100, T)).toEqual({ col: 13, row: 1 });
+    expect(pointToCell(100, 512, T)).toEqual({ col: 1, row: 7 });
+    expect(pointToCell(896, 512, T)).toEqual({ col: 13, row: 7 });
   });
   it("음수·끝선 초과 → 없음", () => {
     expect(pointToCell(-0.001, 10, T)).toBeNull();
     expect(pointToCell(10, -0.001, T)).toBeNull();
-    expect(pointToCell(1152.001, 10, T)).toBeNull();
-    expect(pointToCell(10, 640.001, T)).toBeNull();
+    expect(pointToCell(896.001, 10, T)).toBeNull();
+    expect(pointToCell(10, 512.001, T)).toBeNull();
     expect(pointToCell(5000, 5000, T)).toBeNull();
   });
   it("NaN·Infinity·비수치 → 없음", () => {
@@ -45,8 +45,8 @@ describe("pointToCell (tile=64 → 1152×640)", () => {
   it("소수 좌표·소수 tile", () => {
     expect(pointToCell(95.9, 31.2, T)).toEqual({ col: 1, row: 0 });
     expect(pointToCell(2.5, 2.5, 1.25)).toEqual({ col: 2, row: 2 });
-    expect(pointToCell(22.5, 12.5, 1.25)).toEqual({ col: 17, row: 9 });
-    expect(pointToCell(22.51, 5, 1.25)).toBeNull();
+    expect(pointToCell(17.5, 10, 1.25)).toEqual({ col: 13, row: 7 });
+    expect(pointToCell(17.51, 5, 1.25)).toBeNull();
   });
   it("-0 은 0 으로 정규화", () => {
     const c = pointToCell(-0, -0, T);
@@ -63,12 +63,12 @@ describe("pointToCell (tile=64 → 1152×640)", () => {
 describe("소수 tile 격자선 소유 (F1)", () => {
   for (const tile of [30.4, 30.9, 31.4, 34.2]) {
     it(`tile ${tile}: 모든 내부 세로·가로 경계 n*tile → 오른쪽·아래 칸, 바로 이전 double → 왼쪽·위 칸`, () => {
-      for (let n = 1; n <= 17; n++) {
+      for (let n = 1; n <= 13; n++) {
         const b = n * tile;
         expect(pointToCell(b, 5, tile)).toEqual({ col: n, row: 0 });
         expect(pointToCell(prevDouble(b), 5, tile)).toEqual({ col: n - 1, row: 0 });
       }
-      for (let n = 1; n <= 9; n++) {
+      for (let n = 1; n <= 7; n++) {
         const b = n * tile;
         expect(pointToCell(5, b, tile)).toEqual({ col: 0, row: n });
         expect(pointToCell(5, prevDouble(b), tile)).toEqual({ col: 0, row: n - 1 });
@@ -76,18 +76,18 @@ describe("소수 tile 격자선 소유 (F1)", () => {
     });
     it(`tile ${tile}: 모서리·끝선`, () => {
       expect(pointToCell(0, 0, tile)).toEqual({ col: 0, row: 0 });
-      expect(pointToCell(18 * tile, 10 * tile, tile)).toEqual({ col: 17, row: 9 });
-      expect(pointToCell(18 * tile, 0, tile)).toEqual({ col: 17, row: 0 });
-      expect(pointToCell(prevDouble(18 * tile), prevDouble(10 * tile), tile)).toEqual({ col: 17, row: 9 });
-      expect(pointToCell(18 * tile + 0.001, 5, tile)).toBeNull();
-      expect(pointToCell(5, 10 * tile + 0.001, tile)).toBeNull();
+      expect(pointToCell(14 * tile, 8 * tile, tile)).toEqual({ col: 13, row: 7 });
+      expect(pointToCell(14 * tile, 0, tile)).toEqual({ col: 13, row: 0 });
+      expect(pointToCell(prevDouble(14 * tile), prevDouble(8 * tile), tile)).toEqual({ col: 13, row: 7 });
+      expect(pointToCell(14 * tile + 0.001, 5, tile)).toBeNull();
+      expect(pointToCell(5, 8 * tile + 0.001, tile)).toBeNull();
       expect(pointToCell(-0.001, 5, tile)).toBeNull();
     });
   }
   it("재현 사례: tile 30.4, x=y=3*tile → (3,3)", () => {
     expect(pointToCell(3 * 30.4, 3 * 30.4, 30.4)).toEqual({ col: 3, row: 3 });
   });
-  it("tile 34.2 의 15번째 세로선 513 → col 15 (이전 결함: col 14)", () => {
-    expect(pointToCell(15 * 34.2, 1, 34.2)).toEqual({ col: 15, row: 0 });
+  it("tile 34.2 의 13번째 세로선 444.6 → col 13 (이전 결함: col 14)", () => {
+    expect(pointToCell(13 * 34.2, 1, 34.2)).toEqual({ col: 13, row: 0 });
   });
 });

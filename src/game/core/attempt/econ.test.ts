@@ -48,7 +48,7 @@ describe("build", () => {
       ["격자 밖(row 10)", B(0, 10), "outOfGrid"],
       ["경로 칸 (3,1)", B(3, 1), "notBuildable"],
       ["출발 칸 (0,1)", B(0, 1), "notBuildable"],
-      ["기지 칸 (17,8)", B(17, 8), "notBuildable"],
+      ["기지 칸 (12,7)", B(12, 7), "notBuildable"],
     ];
     for (const [label, payload, reason] of cases) {
       const core = createAttempt(base(), STAGE2_ID, 1);

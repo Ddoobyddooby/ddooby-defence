@@ -25,8 +25,8 @@ describe("스테이지 콘텐츠 해시 (11.4)", () => {
     );
     expect(stageContentHash(tiny)).toBe("3b20f1a5f4a7dff6");
   });
-  it("golden: 유효 TEST_ONLY 묶음의 3개 스테이지 해시(Python 독립 계산값 고정)", () => {
-    expect(hashes(validBundle())).toEqual(["6b1c5790bbe32433", "0314daa3fc168f47", "07147b1f7d2d1ca3"]);
+  it("golden: 유효 TEST_ONLY 묶음의 3개 스테이지 해시(Python 독립 FNV-1a 64 재계산값 고정, GRID-01 로 맵이 바뀌어 갱신)", () => {
+    expect(hashes(validBundle())).toEqual(["c9cc07edd9d8d2f7", "f9d297e05b7f07d0", "f22de28bf9a4e9b1"]);
   });
   it("소문자 16자리 16진수, 스테이지마다 다르다", () => {
     const h = hashes(validBundle());
